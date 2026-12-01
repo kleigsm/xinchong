@@ -15,7 +15,7 @@ import { startHitTesting } from "./hit-test";
 import { isDragging, registerIpc } from "./ipc";
 import { startPerfSampling } from "./perf";
 import { createTray, destroyTray, notifySettings } from "./tray";
-import { createMainWindow } from "./window";
+import { createMainWindow, startSizeGuard } from "./window";
 
 /**
  * BUG-008：中文（非 ASCII）路径下 Electron 会**静默崩溃**（D-404），
@@ -47,6 +47,7 @@ const T0 = Date.now();
 let stopHitTesting: (() => void) | null = null;
 let stopWatchingDisplays: (() => void) | null = null;
 let stopPerfSampling: (() => void) | null = null;
+let stopSizeGuard: (() => void) | null = null;
 
 app.whenReady().then(() => {
   // 设置读出来之后再决定要不要写日志文件（隐私页可关）
@@ -64,6 +65,7 @@ app.whenReady().then(() => {
   stopHitTesting = startHitTesting(win, isDragging);
   stopWatchingDisplays = watchDisplays(win);
   stopPerfSampling = startPerfSampling(win);
+  stopSizeGuard = startSizeGuard(win, isDragging);
 
   console.log(`[app] displays: ${describeDisplays()}`);
 
@@ -133,6 +135,7 @@ app.on("window-all-closed", () => {
   stopHitTesting?.();
   stopWatchingDisplays?.();
   stopPerfSampling?.();
+  stopSizeGuard?.();
   destroyTray();
   destroySettingsWindow();
   destroyQuickPanel();

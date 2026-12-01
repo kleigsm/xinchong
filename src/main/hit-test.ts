@@ -10,6 +10,7 @@ import {
   POLL_INTERVAL_MS,
 } from "../shared/constants";
 import { isChatInputOpen } from "./chat-input";
+import { MAX_HIT_PAUSE_MS } from "./ipc";
 
 /**
  * 光标命中检测：定时查询光标位置，判断是否落在角色圆形范围内，
@@ -22,27 +23,85 @@ import { isChatInputOpen } from "./chat-input";
  * ⚠️ 聊天输入条例外：它画在角色**上方**，不在命中圆里。
  * 如果只认角色，光标一挪到输入框上窗口就变穿透，输入框点不动（2026-11-08 的 bug）。
  * 所以输入条打开期间，额外放行它那块矩形。
+ *
+ * ⚠️ 拖拽期间不切穿透状态，否则拖到一半会丢鼠标捕获；
+ * 但暂停必须**有上限**：松手事件一旦丢失（光标在窗口外松开），
+ * 拖拽标志会一直是 true，命中检测就永久停摆，窗口停在"穿透"——
+ * 桌宠看得到、点不动，只能重启（BUG-014）。超过 MAX_HIT_PAUSE_MS 强制恢复。
  */
+
+/** 诊断开关：XINCHONG_DEBUG_HIT=1 每 2 秒打一行命中状态（排查 BUG-014 用） */
+const DEBUG = process.env.XINCHONG_DEBUG_HIT === "1";
+const DEBUG_INTERVAL_MS = 2000;
+
 export function startHitTesting(
   win: BrowserWindow,
   isDragging: () => boolean,
 ): () => void {
   let lastInside: boolean | null = null;
+  let dragPausedAt = 0;
+  /** 拖拽卡死时强制恢复检测后置位，直到这次拖拽真正结束才复位 */
+  let dragStuck = false;
+  let lastDebugAt = 0;
 
   const timer = setInterval(() => {
     if (win.isDestroyed()) return;
     // 被托盘隐藏时不做检测
     if (!win.isVisible()) return;
-    // 拖拽中不要改动穿透状态，否则拖到一半会丢失鼠标捕获
-    if (isDragging()) return;
 
-    const inside = isCursorOnPet(win) || (isChatInputOpen() && isCursorOnChatBox(win));
+    const now = Date.now();
+
+    if (!isDragging()) {
+      dragPausedAt = 0;
+      dragStuck = false;
+    } else if (!dragStuck) {
+      if (dragPausedAt === 0) {
+        dragPausedAt = now;
+        if (DEBUG) debugLog(win, lastInside, true);
+        return;
+      }
+      if (now - dragPausedAt < MAX_HIT_PAUSE_MS) {
+        if (DEBUG) debugLog(win, lastInside, true);
+        return;
+      }
+      dragStuck = true;
+      console.warn(
+        `[hit] 拖拽已持续 ${Math.round((now - dragPausedAt) / 1000)}s，恢复命中检测（拖拽标志疑似卡死）`,
+      );
+    }
+
+    const inside =
+      isCursorOnPet(win) || (isChatInputOpen() && isCursorOnChatBox(win));
+
+    if (DEBUG && now - lastDebugAt >= DEBUG_INTERVAL_MS) {
+      lastDebugAt = now;
+      debugLog(win, lastInside, false, inside);
+    }
+
     if (inside === lastInside) return;
     lastInside = inside;
 
     win.setIgnoreMouseEvents(!inside, { forward: true });
     console.log(`[hit] cursor ${inside ? "on" : "off"} pet → ignore=${!inside}`);
   }, POLL_INTERVAL_MS);
+
+  function debugLog(
+    target: BrowserWindow,
+    knownInside: boolean | null,
+    dragging: boolean,
+    computed?: boolean,
+  ): void {
+    lastDebugAt = Date.now();
+    const cursor = screen.getCursorScreenPoint();
+    const bounds = target.getBounds();
+    const cx = bounds.x + bounds.width / 2;
+    const cy = bounds.y + bounds.height - PET_SIZE / 2;
+    console.log(
+      `[dbg] bounds=${bounds.x},${bounds.y},${bounds.width}x${bounds.height} ` +
+        `petCenter=${Math.round(cx)},${Math.round(cy)} cursor=${cursor.x},${cursor.y} ` +
+        `inside=${computed ?? knownInside} dragging=${dragging}`,
+    );
+  }
 
   return () => clearInterval(timer);
 }

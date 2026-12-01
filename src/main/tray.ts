@@ -10,7 +10,7 @@ import { deleteStoredPet, useBuiltInPet, useStoredPet } from "./pet-switch";
 import { showPerfDialog } from "./perf";
 import { applyAutoStart } from "./autostart";
 import { getSettings, updateSettings } from "./store";
-import { applyAlwaysOnTop } from "./window";
+import { applyAlwaysOnTop, clampToVisibleArea } from "./window";
 
 /**
  * 32x32 的粉色圆形图标，内嵌 base64。
@@ -87,6 +87,17 @@ export function buildMenu(win: BrowserWindow): Menu {
     {
       label: "显示 / 隐藏",
       click: () => toggleWindow(win),
+    },
+    {
+      // BUG-014 的兜底出口：万一桌宠被拖到看不见的地方 / 状态卡住，
+      // 用户还能从这里把它叫回来，不用重启
+      label: "把桌宠叫回屏幕",
+      click: () => {
+        if (!win.isVisible()) win.show();
+        clampToVisibleArea(win);
+        applyAlwaysOnTop(win, getSettings().alwaysOnTop);
+        win.moveTop();
+      },
     },
     { type: "separator" },
     {

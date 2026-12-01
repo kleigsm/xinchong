@@ -192,6 +192,22 @@ let patTriggered = false;
 let lastClickAt = 0;
 let rapidCount = 0;
 
+/**
+ * 拖拽兜底（BUG-014）：拖到屏幕边缘时窗口被主进程夹住，光标跑到窗口外面，
+ * 松手事件落在别的窗口上，这里永远收不到 mouseup / mousemove(buttons=0)。
+ * 拖拽标志一直为 true，主进程那边就会无限期暂停命中检测，桌宠变成"点不动"。
+ * 所以：拖拽中超过 3 秒没有任何移动事件，就按松手处理。
+ */
+const DRAG_EVENT_TIMEOUT_MS = 3000;
+let lastDragEventAt = 0;
+
+window.setInterval(() => {
+  if (!dragging) return;
+  if (performance.now() - lastDragEventAt <= DRAG_EVENT_TIMEOUT_MS) return;
+  console.warn("[drag] 3s 没有移动事件，按松手处理");
+  endDrag();
+}, 1000);
+
 function clearPatTimer(): void {
   if (patTimer !== null) {
     window.clearTimeout(patTimer);
@@ -252,6 +268,7 @@ window.addEventListener("mousemove", (event: MouseEvent) => {
       view.setAirborne(true);
       lastDragSample = { x: event.clientX, y: event.clientY, t: performance.now() };
       lastDragSpeed = 0;
+      lastDragEventAt = performance.now();
       if (!isDoNotDisturb()) {
         sound.play("drag");
         const line = lineEngine.pick("drag");
@@ -262,6 +279,7 @@ window.addEventListener("mousemove", (event: MouseEvent) => {
     return;
   }
 
+  lastDragEventAt = performance.now();
   window.pet.dragMove({ x: event.screenX, y: event.screenY });
 });
 
