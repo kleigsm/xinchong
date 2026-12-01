@@ -90,11 +90,21 @@ corepack pnpm typecheck; corepack pnpm test; corepack pnpm build
 src/shared/types.ts        设置字段
 src/main/store.ts          设置默认值
 src/renderer/main.ts       渲染层行为
-docs/BACKLOG.md            任务行
+docs/BACKLOG.md            任务行        ← 只有负责人能扩写
 docs/STATUS.md             进度快照
 ```
 
 两个功能都要加设置项时，**先合成一个 PR 再拆**，或者一个先合、另一个 rebase 后合。
+
+### 任务板是负责人独占写入
+
+`docs/BACKLOG.md` **只有高晟铭可以扩写**（加/删/拆任务行、改验收标准、改章节）。
+
+组员只能：填「领取人」、改自己那一行的状态。
+
+> 理由：这张表是单人维护的结构化文档，多人并行往里加行必然冲突。
+> 2026-11 已经因为「组员顺手改 BACKLOG」手工解过 5 次冲突。
+> 需要新任务 → 找负责人加，不要自己加。
 
 ---
 
