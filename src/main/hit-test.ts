@@ -37,17 +37,37 @@ const DEBUG_INTERVAL_MS = 2000;
 export function startHitTesting(
   win: BrowserWindow,
   isDragging: () => boolean,
+  /** P1-9：只有「全局悬浮」模式才需要逐帧切换穿透；仅窗口内模式整窗可点 */
+  isClickThroughEnabled: () => boolean = () => true,
 ): () => void {
   let lastInside: boolean | null = null;
   let dragPausedAt = 0;
   /** 拖拽卡死时强制恢复检测后置位，直到这次拖拽真正结束才复位 */
   let dragStuck = false;
   let lastDebugAt = 0;
+  /** 仅窗口内模式：穿透已经关过一次，不用每帧重复设 */
+  let clickThroughOff = false;
 
   const timer = setInterval(() => {
     if (win.isDestroyed()) return;
     // 被托盘隐藏时不做检测
     if (!win.isVisible()) return;
+
+    if (!isClickThroughEnabled()) {
+      if (!clickThroughOff) {
+        clickThroughOff = true;
+        lastInside = null;
+        dragPausedAt = 0;
+        dragStuck = false;
+        win.setIgnoreMouseEvents(false);
+        console.log("[hit] 仅窗口内模式：整窗可点，停止命中检测");
+      }
+      return;
+    }
+    if (clickThroughOff) {
+      clickThroughOff = false;
+      console.log("[hit] 切回全局悬浮：恢复命中检测");
+    }
 
     const now = Date.now();
 

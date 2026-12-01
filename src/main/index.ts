@@ -11,6 +11,7 @@ import { setLogWriteEnabled, setupLogging } from "./logging";
 import { buildPetPayload } from "./pet-payload";
 import { getSettings, updateSettings } from "./store";
 import { describeDisplays, watchDisplays } from "./display";
+import { isClickThroughEnabled, normalizeDisplayMode } from "./display-mode";
 import { startHitTesting } from "./hit-test";
 import { isDragging, registerIpc } from "./ipc";
 import { startPerfSampling } from "./perf";
@@ -57,12 +58,17 @@ app.whenReady().then(() => {
 
   initAutoStart();
 
-  const win = createMainWindow(getSettings().alwaysOnTop);
+  const win = createMainWindow();
   registerIpc(win);
   registerSettingsApi(() => (win.isDestroyed() ? null : win));
   registerQuickPanel(() => (win.isDestroyed() ? null : win));
   createTray(win);
-  stopHitTesting = startHitTesting(win, isDragging);
+  stopHitTesting = startHitTesting(
+    win,
+    isDragging,
+    // P1-9：仅窗口内模式整窗可点，不需要逐帧切换穿透
+    () => isClickThroughEnabled(normalizeDisplayMode(getSettings().displayMode)),
+  );
   stopWatchingDisplays = watchDisplays(win);
   stopPerfSampling = startPerfSampling(win);
   stopSizeGuard = startSizeGuard(win, isDragging);
