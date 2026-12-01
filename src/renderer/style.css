@@ -134,6 +134,18 @@ body.pet-airborne #pet-shadow {
   opacity: 0.45;
 }
 
+/*
+ * P2-12 开关：设置里关掉哪一项，这里就整体不做。
+ * 用 body 上的类名切，避免每个动画都去查一遍设置。
+ */
+body.no-pet-shadow #pet-shadow {
+  display: none;
+}
+
+body.no-landing #pet.landing {
+  animation: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   #pet.landing {
     animation: none;

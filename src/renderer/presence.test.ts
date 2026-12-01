@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   GAZE_MAX_PX,
+  allPresenceOn,
   gazeOffset,
   landingBounce,
   nextBlinkDelay,
   pointerSpeed,
+  presenceFlags,
 } from "./presence";
 
 /**
@@ -93,5 +95,32 @@ describe("pointerSpeed 拖拽速度", () => {
   it("没有上一个点 / 时间差 ≤0 → 0", () => {
     expect(pointerSpeed(null, { x: 1, y: 1, t: 100 })).toBe(0);
     expect(pointerSpeed({ x: 0, y: 0, t: 100 }, { x: 10, y: 0, t: 100 })).toBe(0);
+  });
+});
+
+describe("presenceFlags 设置开关", () => {
+  it("老设置文件里没有这些字段时全部视为开", () => {
+    const flags = presenceFlags({});
+    expect(flags).toEqual({
+      gaze: true,
+      blink: true,
+      landing: true,
+      shadow: true,
+      panelMotion: true,
+    });
+    expect(allPresenceOn(flags)).toBe(true);
+  });
+
+  it("显式 false 才算关，缺省 / undefined 都算开", () => {
+    const flags = presenceFlags({ presenceGaze: false, presenceShadow: undefined });
+    expect(flags.gaze).toBe(false);
+    expect(flags.shadow).toBe(true);
+    expect(allPresenceOn(flags)).toBe(false);
+  });
+
+  it("五项互相独立", () => {
+    const flags = presenceFlags({ presenceBlink: false });
+    expect(flags.blink).toBe(false);
+    expect(flags.gaze && flags.landing && flags.shadow && flags.panelMotion).toBe(true);
   });
 });

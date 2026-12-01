@@ -834,3 +834,11 @@ button.btn[disabled]:hover {
     animation: none;
   }
 }
+
+/* P2-12 开关：设置里关掉「面板过渡」时整页不做淡入 */
+body.no-motion .content > .page-title,
+body.no-motion .content > .page-sub,
+body.no-motion .content > .card,
+body.no-motion .content > .about-card {
+  animation: none;
+}
