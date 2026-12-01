@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   DISPLAY_MODES,
   isClickThroughEnabled,
-  needsHitPolling,
   normalizeDisplayMode,
   shouldAlwaysOnTop,
 } from "./display-mode";
@@ -34,11 +33,9 @@ describe("shouldAlwaysOnTop 置顶判定", () => {
 });
 
 describe("穿透与命中检测", () => {
-  it("只有全局悬浮才整窗穿透、才需要逐帧命中检测", () => {
+  it("只有全局悬浮才整窗穿透", () => {
     expect(isClickThroughEnabled("floating")).toBe(true);
     expect(isClickThroughEnabled("window")).toBe(false);
-    expect(needsHitPolling("floating")).toBe(true);
-    expect(needsHitPolling("window")).toBe(false);
   });
 });
 
