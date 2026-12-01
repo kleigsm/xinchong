@@ -71,6 +71,20 @@ export interface Settings {
   sceneCooldownMin: number;
   /** 是否在 userData 写运行日志（隐私页可关；默认开） */
   privacyLogs: boolean;
+  /**
+   * P2-12 生命感开关。五项互相独立，默认全开（与既有行为一致）。
+   * 关掉只影响表现层，不动角色素材与状态机。
+   */
+  /** 视线跟随：光标在窗口内移动时，角色微微看过去 */
+  presenceGaze: boolean;
+  /** 自动眨眼：3–8 秒随机眨一次 */
+  presenceBlink: boolean;
+  /** 拖拽落地回弹：松手时按速度压扁再弹起 */
+  presenceLanding: boolean;
+  /** 脚下软阴影：角色下方那圈落地阴影 */
+  presenceShadow: boolean;
+  /** 面板过渡：设置页标题/卡片依次淡入 */
+  presencePanelMotion: boolean;
 }
 
 /** preload 通过 contextBridge 暴露给渲染进程的 API */

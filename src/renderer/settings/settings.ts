@@ -505,6 +505,36 @@ function pageAppearance(): string {
     ${card("桌宠光晕", "✦", glowBody)}
 
     ${card(
+      "生命感",
+      "✧",
+      row(
+        "视线跟随",
+        toggle("presenceGaze", settings.presenceGaze !== false),
+        "光标在窗口里移动时，它会微微看过去；关掉后眼睛不动",
+      ) +
+        row(
+          "自动眨眼",
+          toggle("presenceBlink", settings.presenceBlink !== false),
+          "每 3–8 秒眨一次；关掉后表情保持不动",
+        ) +
+        row(
+          "落地回弹",
+          toggle("presenceLanding", settings.presenceLanding !== false),
+          "被拎起来时阴影拉开，松手按速度压扁再弹起",
+        ) +
+        row(
+          "脚下阴影",
+          toggle("presenceShadow", settings.presenceShadow !== false),
+          "角色下方那圈软阴影；关掉后会显得像直接贴在屏幕上",
+        ) +
+        row(
+          "面板过渡",
+          toggle("presencePanelMotion", settings.presencePanelMotion !== false),
+          "设置页标题和卡片依次淡入；关掉是瞬间出现",
+        ),
+    )}
+
+    ${card(
       "摸头手掌",
       "✋",
       row(
@@ -1096,6 +1126,8 @@ const renderers: Record<Page, () => string | Promise<string>> = {
 
 async function render(page: Page): Promise<void> {
   currentPage = page;
+  // P2-12 生命感：关掉「面板过渡」后本页不再做淡入，改完立刻生效（也顺手避免动画闪一下）
+  document.body.classList.toggle("no-motion", settings.presencePanelMotion === false);
   for (const btn of document.querySelectorAll<HTMLElement>("#nav .nav-item")) {
     btn.classList.toggle("active", btn.dataset.page === page);
   }
@@ -1238,7 +1270,8 @@ function bindEvents(): void {
         settings = s;
         el.classList.toggle("on", next);
         el.setAttribute("aria-pressed", String(next));
-        if (key === "glowFollow" || key === "glowEnabled") void reload();
+        if (key === "glowFollow" || key === "glowEnabled" || key === "presencePanelMotion")
+          void reload();
       });
     }
 

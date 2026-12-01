@@ -4,7 +4,7 @@ import { PetStateMachine } from "./state-machine";
 import { SpeechBubble } from "./bubble";
 import { LineEngine } from "./line-engine";
 import { INTENT_SCENE, detectIntent, pickComfort } from "./intent";
-import { gazeOffset, landingBounce, nextBlinkDelay, pointerSpeed } from "./presence";
+import { gazeOffset, landingBounce, nextBlinkDelay, pointerSpeed, presenceFlags } from "./presence";
 import { SoundPlayer } from "./audio";
 import { playPetpet, stopPetpet } from "./petpet";
 import { playFx } from "./fx";
@@ -47,6 +47,29 @@ let blinkTimer: number | null = null;
 let lastDragSample: { x: number; y: number; t: number } | null = null;
 let lastDragSpeed = 0;
 
+/**
+ * P2-12 五项生命感效果的开关（设置页「生命感」卡片）。
+ * 默认全开；用户关掉哪一项就完全不做那一项的计算/动画，不是只把透明度调低。
+ */
+const presence = {
+  gaze: true,
+  blink: true,
+  landing: true,
+  shadow: true,
+  panelMotion: true,
+};
+
+/** 阴影、落地回弹靠 body 类名整体关掉；视线和眨眼要顺手把当前状态清掉 */
+function applyPresence(): void {
+  document.body.classList.toggle("no-pet-shadow", !presence.shadow);
+  document.body.classList.toggle("no-landing", !presence.landing);
+  console.log(
+    `[presence] gaze=${presence.gaze} blink=${presence.blink} landing=${presence.landing} shadow=${presence.shadow} body="${document.body.className}"`,
+  );
+  if (!presence.gaze) view.clearGaze();
+  if (!presence.blink) stopBlink();
+}
+
 // 光标相对角色中心的方向 → 写进 --pet-gaze（角色只是稍微"看"过去）
 window.addEventListener("mousemove", (event: MouseEvent) => {
   const now = performance.now();
@@ -54,9 +77,11 @@ window.addEventListener("mousemove", (event: MouseEvent) => {
   lastGazeAt = now;
 
   // 角色中心：窗口底部居中、160×160 → 中心在底部上方 80px
-  const center = { x: window.innerWidth / 2, y: window.innerHeight - 80 };
-  const offset = gazeOffset({ x: event.clientX, y: event.clientY }, center);
-  view.setGaze(offset.x, offset.y);
+  if (presence.gaze) {
+    const center = { x: window.innerWidth / 2, y: window.innerHeight - 80 };
+    const offset = gazeOffset({ x: event.clientX, y: event.clientY }, center);
+    view.setGaze(offset.x, offset.y);
+  }
 
   if (dragging) {
     const sample = { x: event.clientX, y: event.clientY, t: now };
@@ -67,12 +92,22 @@ window.addEventListener("mousemove", (event: MouseEvent) => {
 
 window.addEventListener("mouseleave", () => view.clearGaze());
 
-/** 眨眼：3–8 秒随机一次；窗口不可见时跳过（后台不空转） */
+/** 眨眼：3–8 秒随机一次；窗口不可见或用户关掉时不排下一轮（后台不空转） */
 function scheduleBlink(): void {
+  if (!presence.blink) return;
   blinkTimer = window.setTimeout(() => {
+    if (!presence.blink) return;
     if (!document.hidden) view.blink();
     scheduleBlink();
   }, nextBlinkDelay());
+}
+
+/** 关掉眨眼时清掉已经排上的定时器，免得下次打开要等很久 */
+function stopBlink(): void {
+  if (blinkTimer !== null) {
+    window.clearTimeout(blinkTimer);
+    blinkTimer = null;
+  }
 }
 scheduleBlink();
 
@@ -265,7 +300,7 @@ window.addEventListener("mousemove", (event: MouseEvent) => {
       petEl.classList.add("dragging");
       machine.onDragStart();
       // 被拎起来：阴影变大变淡，同时开始采样速度（P2-12）
-      view.setAirborne(true);
+      view.setAirborne(presence.landing || presence.shadow);
       lastDragSample = { x: event.clientX, y: event.clientY, t: performance.now() };
       lastDragSpeed = 0;
       lastDragEventAt = performance.now();
@@ -290,11 +325,13 @@ function endDrag(): void {
   machine.onDragEnd();
 
   // 落地回弹（P2-12）：幅度按松手前速度算 —— 慢慢放下是小弹，甩出去是大弹
-  const bounce = landingBounce(lastDragSpeed);
-  petEl.style.setProperty("--landing-lift", `${bounce.lift}px`);
-  petEl.style.setProperty("--landing-squash", String(bounce.squash));
+  if (presence.landing) {
+    const bounce = landingBounce(lastDragSpeed);
+    petEl.style.setProperty("--landing-lift", `${bounce.lift}px`);
+    petEl.style.setProperty("--landing-squash", String(bounce.squash));
+  }
   view.setAirborne(false);
-  view.playLanding();
+  if (presence.landing) view.playLanding();
   lastDragSample = null;
   lastDragSpeed = 0;
 
@@ -435,6 +472,11 @@ function applySettings(settings: Settings): void {
   // 外观：速度与透明度都由播放器持有，改一次立刻生效
   view.setSpeed(settings.animationSpeed ?? 1);
   view.setOpacity(settings.petOpacity ?? 1);
+  // 生命感（P2-12）：五项单独开关，改完立刻生效；重新打开眨眼时补排下一轮
+  const wasBlinking = presence.blink;
+  Object.assign(presence, presenceFlags(settings));
+  applyPresence();
+  if (!wasBlinking && presence.blink) scheduleBlink();
   // 首次启动：冒一句引导，告诉用户还能怎么玩（只说一次）
   if (!guideShown && settings.hasSeenGuide === false) {
     guideShown = true;

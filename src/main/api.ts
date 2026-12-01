@@ -189,6 +189,12 @@ export function registerSettingsApi(getWindow: () => BrowserWindow | null): void
       alwaysOnTop: true,
       // P1-9 显示模式也一起回默认
       displayMode: "floating",
+      // P2-12 生命感五项同样回默认（全开）
+      presenceGaze: true,
+      presenceBlink: true,
+      presenceLanding: true,
+      presenceShadow: true,
+      presencePanelMotion: true,
       privacyLogs: true,
     });
     setLogWriteEnabled(true);

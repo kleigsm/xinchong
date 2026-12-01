@@ -80,6 +80,42 @@ export function pointerSpeed(
   return distance / dt;
 }
 
+/** 五项生命感效果的实际开关（与设置页一一对应） */
+export interface PresenceFlags {
+  gaze: boolean;
+  blink: boolean;
+  landing: boolean;
+  shadow: boolean;
+  panelMotion: boolean;
+}
+
+/**
+ * 设置 → 效果开关。
+ *
+ * 缺省视为**开**：老用户的 settings.json 里没有这几个字段，
+ * 不能因为升级就把效果全关掉（和项目里其它开关的 `!== false` 写法一致）。
+ */
+export function presenceFlags(settings: {
+  presenceGaze?: boolean;
+  presenceBlink?: boolean;
+  presenceLanding?: boolean;
+  presenceShadow?: boolean;
+  presencePanelMotion?: boolean;
+}): PresenceFlags {
+  return {
+    gaze: settings.presenceGaze !== false,
+    blink: settings.presenceBlink !== false,
+    landing: settings.presenceLanding !== false,
+    shadow: settings.presenceShadow !== false,
+    panelMotion: settings.presencePanelMotion !== false,
+  };
+}
+
+/** 是否五项全开（设置页和测试用来判断「有没有动过」） */
+export function allPresenceOn(flags: PresenceFlags): boolean {
+  return flags.gaze && flags.blink && flags.landing && flags.shadow && flags.panelMotion;
+}
+
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }

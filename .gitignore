@@ -37,3 +37,6 @@ Thumbs.db
 
 # 本地截图与临时产物
 .shots/
+
+# PR 提交用的临时 payload（别提交进仓库）
+pr-body.json

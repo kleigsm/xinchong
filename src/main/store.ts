@@ -43,6 +43,12 @@ const DEFAULTS: Settings = {
   sceneCooldownMin: 5,
   /** 在 userData 里写运行日志（隐私页可关；关掉不删已有文件） */
   privacyLogs: true,
+  // P2-12 生命感：默认全开，和刚做完时的表现一致；关掉只是省掉对应的视觉细节
+  presenceGaze: true,
+  presenceBlink: true,
+  presenceLanding: true,
+  presenceShadow: true,
+  presencePanelMotion: true,
 };
 
 let cache: Settings | null = null;
