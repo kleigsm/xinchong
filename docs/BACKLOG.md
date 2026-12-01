@@ -67,7 +67,7 @@
 | P2-7 | 话术逻辑增强 | F2 | P2-5 | 👀 morning（BUG-017 已接入）/ idleLong 主动说话（默认关）、跨场景冷却（3/5/10 分钟可调）、本地意图识别（省 API）、回复长度器 20 字切标点；37 条单测；任务书 `docs/tasks/p2-7-dialogue.md` | 1d | 代码 | 林予炫 | ✅ |
 | P2-8 | 台词发声（离线预生成） | F2 | P2-6 | 174 条台词 × 3 套音色，离线生成 ogg，运行时只播文件；静音/勿扰下不出声；包体 +≤4MB。见 docs/tasks/voice-plan.md | 1d | 内容+代码 | 林予炫 | ⬜ |
 | P2-11 | 自定义音效包导入 | F5 | P1-6 | ✅ 文件夹 + manifest.json 导入（校验 id/文件/大小/时长/路径），设置页可选主题、试听、删除；删正在用的包自动切回内置。规格见 `docs/specs/sounds/custom-sound-integration.md`，zip 导入留待需要时 | 1d | 代码 | 高晟铭 | ✅ |
-| P2-12 | 视觉升级（桌宠感） | F2/F5 | P2-4 | 用户反馈「界面太原始、不像桌宠」：补视线跟随、眨眼、拖拽惯性 + 落地回弹、软阴影、点击粒子、设置面板过渡；**先做 CSS/TS 轻量层，PixiJS 滤镜做 POC，Live2D/Spine 另立项**。方案对比与验收见 `docs/tasks/p2-12-visual-upgrade.md` | 3d | 代码 | 林予炫 | ⬜ |
+| P2-12 | 视觉升级（桌宠感） | F2/F5 | P2-4 | 👀 **Step 1 已实现**：脚下软阴影 / 视线跟随 / 眨眼 / 拖拽惯性 + 落地回弹 / 设置面板过渡；84 条单测（+13）；真机空闲 CPU 1%。PixiJS 滤镜 POC 与 Live2D/Spine 留待后续。方案与验收见 `docs/tasks/p2-12-visual-upgrade.md` | 3d | 代码 | 林予炫 | 👀 |
 | P2-14 | 桌宠光晕自定义 | F3 | P1-8 | 独立 #pet-glow 层，L2/L3 动画期间保留；8 色板 + 系统取色器 + HEX + 吸管 + 强度；跟随性格；命中半径覆盖光晕边缘；设置窗口置顶保证取色 | 2d | 内容+代码 | 胡汇兴 | ✅ |
 | P2-15 | 崩溃可观测性与诊断包 | N6 | P3-1 | a) 崩溃捕获：uncaughtException / unhandledRejection / ender-process-gone / child-process-gone → crashes.log（堆栈+版本+时间，0.3d）b) 诊断包：zip（main.log + crashes.log + 脱敏 settings.json + 系统信息）SaveDialog 导出（0.7d）。**脱敏必做**：家目录→%USER%、Key 绝不入包 | 1d | 代码 | 待定 | ⬜ |
 | P2-9 | 声音资产化（可导入声音包） | F5 | P2-8 | 声音包格式（含授权字段）+ 用户导入；**需先过合规闸**（不做克隆真人声音） | 2d | 代码 | 林予炫 | ⬜ |

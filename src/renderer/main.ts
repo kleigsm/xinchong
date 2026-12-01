@@ -4,6 +4,7 @@ import { PetStateMachine } from "./state-machine";
 import { SpeechBubble } from "./bubble";
 import { LineEngine } from "./line-engine";
 import { INTENT_SCENE, detectIntent, pickComfort } from "./intent";
+import { gazeOffset, landingBounce, nextBlinkDelay, pointerSpeed } from "./presence";
 import { SoundPlayer } from "./audio";
 import { playPetpet, stopPetpet } from "./petpet";
 import { playFx } from "./fx";
@@ -34,6 +35,46 @@ const sound = new SoundPlayer(PACKS[currentPackId]);
 
 // 话术引擎：按「性格 × 场景」挑台词，换角色时 setBank 整体替换
 let lineEngine = new LineEngine(PACKS[currentPackId].lines);
+
+/* ---------------- 生命感（P2-12）：视线跟随 / 眨眼 / 落地回弹 ---------------- */
+
+/** 视线节流：60ms 一次，够跟手又不烧 CPU */
+const GAZE_THROTTLE_MS = 60;
+
+let lastGazeAt = 0;
+let blinkTimer: number | null = null;
+/** 拖拽速度采样：松手时据此算落地回弹幅度 */
+let lastDragSample: { x: number; y: number; t: number } | null = null;
+let lastDragSpeed = 0;
+
+// 光标相对角色中心的方向 → 写进 --pet-gaze（角色只是稍微"看"过去）
+window.addEventListener("mousemove", (event: MouseEvent) => {
+  const now = performance.now();
+  if (now - lastGazeAt < GAZE_THROTTLE_MS) return;
+  lastGazeAt = now;
+
+  // 角色中心：窗口底部居中、160×160 → 中心在底部上方 80px
+  const center = { x: window.innerWidth / 2, y: window.innerHeight - 80 };
+  const offset = gazeOffset({ x: event.clientX, y: event.clientY }, center);
+  view.setGaze(offset.x, offset.y);
+
+  if (dragging) {
+    const sample = { x: event.clientX, y: event.clientY, t: now };
+    lastDragSpeed = pointerSpeed(lastDragSample, sample);
+    lastDragSample = sample;
+  }
+});
+
+window.addEventListener("mouseleave", () => view.clearGaze());
+
+/** 眨眼：3–8 秒随机一次；窗口不可见时跳过（后台不空转） */
+function scheduleBlink(): void {
+  blinkTimer = window.setTimeout(() => {
+    if (!document.hidden) view.blink();
+    scheduleBlink();
+  }, nextBlinkDelay());
+}
+scheduleBlink();
 
 /** 当前设置快照：勿扰时不出声、不冒台词 */
 let currentSettings: Settings | null = null;
@@ -207,6 +248,10 @@ window.addEventListener("mousemove", (event: MouseEvent) => {
       dragging = true;
       petEl.classList.add("dragging");
       machine.onDragStart();
+      // 被拎起来：阴影变大变淡，同时开始采样速度（P2-12）
+      view.setAirborne(true);
+      lastDragSample = { x: event.clientX, y: event.clientY, t: performance.now() };
+      lastDragSpeed = 0;
       if (!isDoNotDisturb()) {
         sound.play("drag");
         const line = lineEngine.pick("drag");
@@ -225,6 +270,16 @@ function endDrag(): void {
   window.pet.dragEnd();
   petEl.classList.remove("dragging");
   machine.onDragEnd();
+
+  // 落地回弹（P2-12）：幅度按松手前速度算 —— 慢慢放下是小弹，甩出去是大弹
+  const bounce = landingBounce(lastDragSpeed);
+  petEl.style.setProperty("--landing-lift", `${bounce.lift}px`);
+  petEl.style.setProperty("--landing-squash", String(bounce.squash));
+  view.setAirborne(false);
+  view.playLanding();
+  lastDragSample = null;
+  lastDragSpeed = 0;
+
   pressOrigin = null;
   dragging = false;
 }
@@ -416,6 +471,7 @@ window.pet.onUseBuiltin((personalityId) => {
 });
 
 window.addEventListener("beforeunload", () => {
+  if (blinkTimer !== null) window.clearTimeout(blinkTimer);
   stopIdleTalk();
   machine.destroy();
   bubble.destroy();
