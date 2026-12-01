@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "test": "vitest run",
     "issues": "node scripts/issues.mjs",
+    "check:backlog": "node scripts/check-backlog.mjs",
     "build:win": "electron-vite build && electron-builder --win zip --x64"
   },
   "devDependencies": {
