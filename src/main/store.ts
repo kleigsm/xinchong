@@ -2,6 +2,7 @@ import { app } from "electron";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Settings } from "../shared/types";
+import { normalizeDisplayMode } from "./display-mode";
 
 /**
  * 极简配置存储：一个 JSON 文件放在 userData 目录。
@@ -28,7 +29,10 @@ const DEFAULTS: Settings = {
   lastActiveDate: "",
   petOpacity: 1,
   animationSpeed: 1,
+  /** 是否始终置顶（仅「全局悬浮」模式下生效） */
   alwaysOnTop: true,
+  /** P1-9 显示模式：默认全局悬浮，和以前的行为一致 */
+  displayMode: "floating",
   glowEnabled: true,
   glowFollow: true,
   glowColor: "#F06C8A",
@@ -68,7 +72,12 @@ export function getSettings(): Settings {
     // 而 JSON.parse 遇到 BOM 会直接抛错，表现为"设置被静默重置"。
     const raw = readFileSync(settingsPath(), "utf8").replace(/^\uFEFF/, "");
     const parsed = JSON.parse(raw) as Partial<Settings>;
-    cache = { ...DEFAULTS, ...parsed, volume: readVolume(parsed.volume) };
+    cache = {
+      ...DEFAULTS,
+      ...parsed,
+      volume: readVolume(parsed.volume),
+      displayMode: normalizeDisplayMode(parsed.displayMode),
+    };
     console.log(`[store] loaded ${settingsPath()}`);
   } catch (error) {
     cache = { ...DEFAULTS };

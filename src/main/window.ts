@@ -1,18 +1,23 @@
 import { BrowserWindow, screen } from "electron";
 import { join } from "node:path";
 import { PET_EDGE_MARGIN, PET_SIZE, WINDOW_HEIGHT, WINDOW_WIDTH } from "../shared/constants";
+import { isClickThroughEnabled, normalizeDisplayMode, shouldAlwaysOnTop } from "./display-mode";
+import { getSettings } from "./store";
 
 /**
- * 创建桌宠主窗口：透明、无边框、置顶、不占任务栏、不抢焦点。
- * 默认整窗穿透，由 hit-test 在光标进入角色范围时关闭。
+ * 创建桌宠主窗口：透明、无边框、不占任务栏、不抢焦点。
+ * 置顶与穿透由显示模式决定（P1-9），见 {@link applyDisplayMode}。
  */
-export function createMainWindow(alwaysOnTop = true): BrowserWindow {
+export function createMainWindow(): BrowserWindow {
+  const settings = getSettings();
+  const mode = normalizeDisplayMode(settings.displayMode);
+
   const win = new BrowserWindow({
     width: WINDOW_WIDTH,
     height: WINDOW_HEIGHT,
     transparent: true,
     frame: false,
-    alwaysOnTop,
+    alwaysOnTop: shouldAlwaysOnTop(mode, settings.alwaysOnTop),
     skipTaskbar: true,
     focusable: false,
     resizable: false,
@@ -28,16 +33,15 @@ export function createMainWindow(alwaysOnTop = true): BrowserWindow {
     },
   });
 
-  // screen-saver 层级，保证盖住普通窗口（用户可在「外观」里关掉）
-  applyAlwaysOnTop(win, alwaysOnTop);
-  win.setIgnoreMouseEvents(true, { forward: true });
+  // 置顶与穿透都由显示模式决定（P1-9）：全局悬浮才置顶，仅窗口内是普通窗口
+  applyDisplayMode(win);
 
   win.once("ready-to-show", () => {
     placeAtDefaultPosition(win);
     win.show();
     // show() 之后再声明一次置顶，否则可能被其他窗口盖住
-    applyAlwaysOnTop(win, alwaysOnTop);
-    win.moveTop();
+    applyDisplayMode(win);
+    if (win.isAlwaysOnTop()) win.moveTop();
     console.log(`[window] shown visible=${win.isVisible()} onTop=${win.isAlwaysOnTop()}`);
   });
 
@@ -55,13 +59,46 @@ export function createMainWindow(alwaysOnTop = true): BrowserWindow {
 /**
  * 应用「始终置顶」。
  *
- * 创建窗口、托盘重新显示、设置里切换时都要走这里，
- * 否则总有一处会把用户关掉的置顶又打开（改这一项时最容易漏的地方）。
+ * 注意：是否真的置顶由**显示模式**决定（P1-9）。这里只是把用户的「始终置顶」偏好
+ * 和模式合起来应用，所有调用点都应该走 {@link applyDisplayMode}。
  */
 export function applyAlwaysOnTop(win: BrowserWindow, on: boolean): void {
   if (win.isDestroyed()) return;
   win.setAlwaysOnTop(on, "screen-saver");
   console.log(`[window] alwaysOnTop=${on}`);
+}
+
+/**
+ * 应用显示模式（P1-9）：
+ *
+ * | 模式 | 置顶 | 角色外区域穿透 |
+ * |---|---|---|
+ * | 全局悬浮 floating | 跟随「始终置顶」 | 是（由 hit-test 逐帧切换） |
+ * | 仅窗口内 window | 永不置顶 | 否（整窗可点） |
+ *
+ * 创建窗口、托盘重新显示、设置里改模式/改置顶，都走这里，
+ * 否则总有一处把用户刚关掉的置顶又打开（这个坑踩过一次）。
+ */
+export function applyDisplayMode(win: BrowserWindow): void {
+  if (win.isDestroyed()) return;
+
+  const settings = getSettings();
+  const mode = normalizeDisplayMode(settings.displayMode);
+  const onTop = shouldAlwaysOnTop(mode, settings.alwaysOnTop);
+
+  win.setAlwaysOnTop(onTop, "screen-saver");
+
+  if (isClickThroughEnabled(mode)) {
+    // 先整窗穿透，命中检测会在光标进入角色范围时临时关掉
+    win.setIgnoreMouseEvents(true, { forward: true });
+  } else {
+    // 仅窗口内：整窗可点，透明区域也接收鼠标（按任务书「不穿透」）
+    win.setIgnoreMouseEvents(false);
+  }
+
+  console.log(
+    `[window] displayMode=${mode} onTop=${onTop} clickThrough=${isClickThroughEnabled(mode)}`,
+  );
 }
 
 /** 首次出现时放在当前显示器右下角附近 */function placeAtDefaultPosition(win: BrowserWindow): void {

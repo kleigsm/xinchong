@@ -10,7 +10,7 @@ import { deleteStoredPet, useBuiltInPet, useStoredPet } from "./pet-switch";
 import { showPerfDialog } from "./perf";
 import { applyAutoStart } from "./autostart";
 import { getSettings, updateSettings } from "./store";
-import { applyAlwaysOnTop, clampToVisibleArea } from "./window";
+import { applyDisplayMode, clampToVisibleArea } from "./window";
 
 /**
  * 32x32 的粉色圆形图标，内嵌 base64。
@@ -95,8 +95,8 @@ export function buildMenu(win: BrowserWindow): Menu {
       click: () => {
         if (!win.isVisible()) win.show();
         clampToVisibleArea(win);
-        applyAlwaysOnTop(win, getSettings().alwaysOnTop);
-        win.moveTop();
+        applyDisplayMode(win);
+        if (win.isAlwaysOnTop()) win.moveTop();
       },
     },
     { type: "separator" },
@@ -225,9 +225,9 @@ function toggleWindow(win: BrowserWindow): void {
   }
 
   win.show();
-  // 用户可能在「外观」里关掉了置顶，这里不能无条件打开
-  applyAlwaysOnTop(win, getSettings().alwaysOnTop);
-  win.moveTop();
+  // 用户可能在「外观」里关掉了置顶、或切到了「仅窗口内」，这里不能无条件置顶
+  applyDisplayMode(win);
+  if (win.isAlwaysOnTop()) win.moveTop();
   console.log("[tray] window shown");
 }
 

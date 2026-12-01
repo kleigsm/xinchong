@@ -7,6 +7,13 @@ export interface Point {
   y: number;
 }
 
+/**
+ * 桌宠显示模式（P1-9 双通道）。
+ * - `floating`：全局悬浮，置顶 + 角色以外区域鼠标穿透
+ * - `window`：仅窗口内，不置顶、整窗可点（像一个普通小窗口）
+ */
+export type DisplayMode = "floating" | "window";
+
 /** 可持久化的用户设置 */
 export interface Settings {
   /** 静音：不播放音效 */
@@ -45,6 +52,8 @@ export interface Settings {
   animationSpeed: number;
   /** 是否始终置顶 */
   alwaysOnTop: boolean;
+  /** P1-9 显示模式：全局悬浮 / 仅窗口内 */
+  displayMode: DisplayMode;
   /** 桌宠光晕：开关 */
   glowEnabled: boolean;
   /** 光晕跟随性格（害羞粉 / 开朗橙 / 傲娇玫红） */

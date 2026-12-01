@@ -12,7 +12,7 @@ import { clearChatKey, isEncryptionAvailable, loadChatKey, maskChatKey, saveChat
 import { sendChatMessage } from "./chat";
 import { clearChats, listChatSummaries } from "./chat-store";
 import { characterKeyOf } from "../shared/chat-archive";
-import { applyAlwaysOnTop } from "./window";
+import { applyDisplayMode } from "./window";
 import { setLogWriteEnabled } from "./logging";
 import { clearPrivacyData, collectPrivacyReport } from "./privacy";
 import type { PrivacyClearTarget } from "../shared/privacy";
@@ -82,10 +82,10 @@ export function registerSettingsApi(getWindow: () => BrowserWindow | null): void
 
   ipcMain.handle("api:settings:patch", (_event, patch: Partial<Settings>) => {
     const next = updateSettings(patch);
-    // 置顶是窗口属性，不是渲染层的样式：必须在主进程立即应用
-    if (patch.alwaysOnTop !== undefined) {
+    // 显示模式 / 置顶都是窗口属性，不是渲染层样式：必须在主进程立即应用（P1-9）
+    if (patch.alwaysOnTop !== undefined || patch.displayMode !== undefined) {
       const win = getWindow();
-      if (win) applyAlwaysOnTop(win, next.alwaysOnTop);
+      if (win) applyDisplayMode(win);
     }
     // 日志开关同理：改设置的同时立刻生效，不用重启
     if (patch.privacyLogs !== undefined) {
@@ -187,12 +187,14 @@ export function registerSettingsApi(getWindow: () => BrowserWindow | null): void
       petOpacity: 1,
       animationSpeed: 1,
       alwaysOnTop: true,
+      // P1-9 显示模式也一起回默认
+      displayMode: "floating",
       privacyLogs: true,
     });
     setLogWriteEnabled(true);
     const next = getSettings();
     const win = getWindow();
-    if (win) applyAlwaysOnTop(win, next.alwaysOnTop);
+    if (win) applyDisplayMode(win);
     win?.webContents.send("settings-changed", next);
     win?.webContents.send("pet:builtin", next.personality);
     return next;
@@ -373,7 +375,7 @@ export function registerSettingsApi(getWindow: () => BrowserWindow | null): void
     }
     if (result.cleared.includes("settings")) {
       setLogWriteEnabled(next.privacyLogs !== false);
-      if (win) applyAlwaysOnTop(win, next.alwaysOnTop);
+      if (win) applyDisplayMode(win);
     }
 
     return result;

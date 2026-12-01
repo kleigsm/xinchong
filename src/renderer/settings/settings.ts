@@ -387,6 +387,8 @@ function pageAppearance(): string {
   const glowPercent = Math.round((settings.glowIntensity ?? 0.55) * 100);
   const glowColor = (settings.glowColor ?? "#F06C8A").toUpperCase();
   const glowLocked = settings.glowFollow !== false;
+  // P1-9：默认全局悬浮，和升级前的表现一致
+  const floating = (settings.displayMode ?? "floating") !== "window";
 
   const opacityRow = `
     <div class="row">
@@ -473,6 +475,20 @@ function pageAppearance(): string {
       "◐",
       opacityRow +
         row(
+          "显示模式",
+          segmented(
+            "displayMode",
+            [
+              { label: "全局悬浮", value: "floating" },
+              { label: "仅窗口内", value: "window" },
+            ],
+            settings.displayMode ?? "floating",
+          ),
+          floating
+            ? "置顶显示在桌面最上层；角色以外的透明区域鼠标穿透，不挡下面的操作"
+            : "像普通小窗口：不置顶、整窗可点，会被其它窗口盖住",
+        ) +
+        row(
           "动画速度",
           segmented("animationSpeed", SPEED_OPTIONS, speed),
           "0.5× 更安静，2× 更活泼；速度越高 CPU 占用越高",
@@ -480,7 +496,9 @@ function pageAppearance(): string {
         row(
           "始终置顶",
           toggle("alwaysOnTop", settings.alwaysOnTop),
-          "关掉后其它窗口会盖住它；这是预期行为，随时可以再打开",
+          floating
+            ? "关掉后其它窗口会盖住它；这是预期行为，随时可以再打开"
+            : "「仅窗口内」模式下不生效：该模式本来就不置顶",
         ),
     )}
 
@@ -1235,6 +1253,8 @@ function bindEvents(): void {
         }
         // 换音效主题立刻响一声：用户不用再去点桌宠确认（BUG-024）
         if (key === "soundTheme") void window.api.soundTrial();
+        // 切换显示模式会改变「始终置顶」是否生效，重渲染一次把提示改掉（P1-9）
+        if (key === "displayMode") void reload();
       });
     }
 
