@@ -48,6 +48,8 @@ export class PetView {
   private speedFactor = 1;
   /** 用户设定的不透明度，动画只能在此基础上再乘系数 */
   private baseOpacity = 1;
+  /** 眨眼定时器（P2-12）：防止连点导致眨眼叠在一起 */
+  private blinkTimer: number | null = null;
 
   constructor(el: HTMLElement, pack: PetPack) {
     this.el = el;
@@ -110,6 +112,48 @@ export class PetView {
   /** 是否为「单帧立绘」（L2）：用 CSS transform 动画，不逐帧重绘 */
   get isStatic(): boolean {
     return this.pack.sprite.columns === 1 && this.pack.sprite.rows === 1;
+  }
+
+  /* ---------------- 生命感（P2-12）：都是"加一层 CSS 变量"，不覆盖已有变换 ---------------- */
+
+  /** 视线跟随：光标方向的小偏移，和呼吸 / 摸头变换叠加 */
+  setGaze(x: number, y: number): void {
+    this.el.style.setProperty("--pet-gaze", `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`);
+  }
+
+  /** 光标离开窗口：视线归位 */
+  clearGaze(): void {
+    this.el.style.removeProperty("--pet-gaze");
+  }
+
+  /**
+   * 眨眼：短暂压扁 110ms。
+   * 用变量而不是 CSS animation —— animation 会覆盖整条 transform，
+   * 眨眼期间呼吸/摸头就被打断了。
+   */
+  blink(): void {
+    if (this.blinkTimer !== null) return;
+    this.el.style.setProperty("--pet-blink", "scale(1, 0.9)");
+    this.blinkTimer = window.setTimeout(() => {
+      this.el.style.removeProperty("--pet-blink");
+      this.blinkTimer = null;
+    }, 110);
+  }
+
+  /**
+   * 落地：播一次短动画（CSS keyframes，幅度由 --landing-lift / --landing-squash 控制）。
+   * 连续两次落地也能重播：先移除类、强制回流、再加回来。
+   */
+  playLanding(): void {
+    this.el.classList.remove("landing");
+    void this.el.offsetWidth;
+    this.el.classList.add("landing");
+    window.setTimeout(() => this.el.classList.remove("landing"), 280);
+  }
+
+  /** 腾空状态：脚下阴影据此变大变淡 */
+  setAirborne(on: boolean): void {
+    document.body.classList.toggle("pet-airborne", on);
   }
 
   /** 角色包是否提供某个动作（4/5 行素材没有新动作） */
