@@ -122,6 +122,30 @@ export function clampToVisibleArea(win: BrowserWindow): void {
   }
 }
 
+/**
+ * 尺寸守卫（BUG-014）。
+ *
+ * 150% 缩放下反复移动窗口会把宽高慢慢撑大：实测同一轮拖拽里
+ * 320×340 → 331×351 → 348×401 → 390×464。窗口一大，角色离窗口底边
+ * 越来越远、和命中圆对不上，点击位置就会飘。这里每 2 秒校正一次。
+ *
+ * 基线取窗口创建后的实测尺寸而不是常量：透明窗口在 Windows 上会多出
+ * 约 1px 的边框（实测 322×342），拿常量去比会一直误报。
+ */
+export function startSizeGuard(win: BrowserWindow, isDragging: () => boolean): () => void {
+  const [baseWidth, baseHeight] = win.getSize();
+
+  const timer = setInterval(() => {
+    if (win.isDestroyed() || !win.isVisible() || isDragging()) return;
+    const [width, height] = win.getSize();
+    if (Math.abs(width - baseWidth) <= 1 && Math.abs(height - baseHeight) <= 1) return;
+    console.warn(`[window] 尺寸异常 ${width}x${height}，校正为 ${baseWidth}x${baseHeight}`);
+    win.setSize(baseWidth, baseHeight);
+  }, 2000);
+
+  return () => clearInterval(timer);
+}
+
 function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
 }
