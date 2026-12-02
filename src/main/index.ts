@@ -15,6 +15,7 @@ import { isClickThroughEnabled, normalizeDisplayMode } from "./display-mode";
 import { startHitTesting } from "./hit-test";
 import { isDragging, registerIpc } from "./ipc";
 import { startPerfSampling } from "./perf";
+import { openPixiPocWindow } from "./pixi-poc-window";
 import { createTray, destroyTray, notifySettings } from "./tray";
 import { createMainWindow, startSizeGuard } from "./window";
 
@@ -57,6 +58,20 @@ app.whenReady().then(() => {
   console.log(`[app] ready in ${Date.now() - T0}ms`);
 
   initAutoStart();
+
+  // P2-12 Step 2：PixiJS 滤镜 POC（仅 XINCHONG_PIXI_POC=css|pixi 时生效）。
+  // 测量模式下只开这一个窗口，避免桌宠窗口的 CPU 混进对比数据。
+  const pocWin = openPixiPocWindow();
+  if (pocWin) {
+    stopPerfSampling = startPerfSampling(pocWin);
+    pocWin.webContents.on("console-message", (event, _level, message) => {
+      const text =
+        typeof message === "string" ? message : (event as unknown as { message: string }).message;
+      console.log(`[renderer] ${text}`);
+    });
+    console.log(`[poc] perf sampling on, mode=${process.env.XINCHONG_PIXI_POC}`);
+    return;
+  }
 
   const win = createMainWindow();
   registerIpc(win);
