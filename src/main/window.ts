@@ -101,7 +101,8 @@ export function applyDisplayMode(win: BrowserWindow): void {
   );
 }
 
-/** 首次出现时放在当前显示器右下角附近 */function placeAtDefaultPosition(win: BrowserWindow): void {
+/** 首次出现时放在当前显示器右下角附近 */
+function placeAtDefaultPosition(win: BrowserWindow): void {
   const { workArea } = screen.getPrimaryDisplay();
   // 放在右下角偏内，避免贴着屏幕边缘被任务栏或其他窗口遮挡
   const x = workArea.x + workArea.width - WINDOW_WIDTH - 120;

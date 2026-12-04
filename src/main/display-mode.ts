@@ -34,8 +34,3 @@ export function shouldAlwaysOnTop(mode: DisplayMode, userWantsOnTop: boolean): b
 export function isClickThroughEnabled(mode: DisplayMode): boolean {
   return mode === "floating";
 }
-
-/** 该模式下是否需要在光标移动时做命中检测（仅全局悬浮需要） */
-export function needsHitPolling(mode: DisplayMode): boolean {
-  return isClickThroughEnabled(mode);
-}
