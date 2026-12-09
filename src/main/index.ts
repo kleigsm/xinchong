@@ -1,8 +1,13 @@
 import { app, dialog, ipcMain } from "electron";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { initAutoStart } from "./autostart";
+import { buildDiagnosticEntries } from "./diagnostic-bundle";
+import { createZip } from "./zip";
 import { registerSettingsApi } from "./api";
 import { destroyQuickPanel, registerQuickPanel } from "./quick-panel";
 import { flushChats } from "./chat-store";
+import { installCrashLogging } from "./crash-log";
 import { closeChatInput, openChatInput } from "./chat-input";
 import { exportTemplate } from "./template";
 import { importFromPath } from "./import-flow";
@@ -39,6 +44,9 @@ function ensureAsciiInstallPath(): void {
 }
 
 ensureAsciiInstallPath();
+
+// 崩溃钩子要在最早期装上：启动期的异常同样要进 crashes.log（P2-15）
+installCrashLogging();
 
 // 日志落盘与「是否记录日志」开关都在 logging.ts（P1-13 起隐私页可控）
 setupLogging();
@@ -121,6 +129,27 @@ app.whenReady().then(() => {
     // 开发期：直接验证素材包导出
     if (process.env.XINCHONG_EXPORT_TEMPLATE === "1") {
       void exportTemplate(win);
+    }
+
+    // 开发期：自检崩溃钩子（验证 crashes.log 真的会写、且进程不被打死）
+    if (process.env.XINCHONG_CRASH_TEST === "1") {
+      setTimeout(() => {
+        void Promise.reject(new Error("P2-15 unhandledRejection 自检"));
+      }, 800);
+      setTimeout(() => {
+        throw new Error("P2-15 uncaughtException 自检");
+      }, 1600);
+    }
+
+    // 开发期：不走保存对话框，直接把诊断包写到 userData，方便自动化验证（P2-15）
+    if (process.env.XINCHONG_DIAG_TEST === "1") {
+      // 延后一点：如果同时开着崩溃自检，要等 crashes.log 写出来再打包
+      setTimeout(() => {
+        const target = join(app.getPath("userData"), "diagnostics-test.zip");
+        const entries = buildDiagnosticEntries();
+        writeFileSync(target, createZip(entries));
+        console.log(`[diagnostics] 测试包已写入 ${target}（${entries.length} 个文件）`);
+      }, 3000);
     }
 
     // 开发期：直接打开设置窗口，省得点托盘
