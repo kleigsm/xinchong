@@ -100,3 +100,19 @@ xinchong-diagnostics-20261209-2231.zip
 |---|---|
 | `XINCHONG_CRASH_TEST=1` | 启动后 0.8s 触发 rejection、1.6s 触发 throw，验证 crashes.log |
 | `XINCHONG_DIAG_TEST=1` | 启动 3s 后把诊断包写到 `userData/diagnostics-test.zip`，跳过保存对话框（自动化用） |
+
+## 复查补丁（2026-12-09 23:07，验证时发现）
+
+验收时发现一个**反向泄漏**：用户关掉「记录运行日志」后，每次启动仍会往 main.log 写一行
+[store] loaded C:\Users\<用户名>\AppData\Roaming\xinchong——因为这行日志发生在
+「读取设置决定开关」的过程中，那时开关还没生效（默认是开）。
+
+修复：pp.whenReady() 里先 setLogWriteEnabled(false) 再读设置，读到的值才生效。
+
+打包版实测（privacyLogs=false）：
+
+| | 修复前 | 修复后 |
+|---|---|---|
+| 启动一次后 main.log 增长 | +100 字节（1 行，含用户名） | **+0 字节** |
+| crashes.log | 正常写入 | 正常写入（不受开关影响） |
+| 诊断包导出 | 正常 | 正常 |

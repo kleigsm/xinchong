@@ -59,7 +59,10 @@ let stopPerfSampling: (() => void) | null = null;
 let stopSizeGuard: (() => void) | null = null;
 
 app.whenReady().then(() => {
-  // 设置读出来之后再决定要不要写日志文件（隐私页可关）
+  // 设置读出来之后再决定要不要写日志文件（隐私页可关）。
+  // 先静音再读：getSettings() 自己会打一行 `[store] loaded <userData 路径>`，
+  // 那行含用户名/路径，用户关掉日志后不该落盘（2026-12-09 验证时发现的泄漏）。
+  setLogWriteEnabled(false);
   setLogWriteEnabled(getSettings().privacyLogs !== false);
 
   console.log(`[app] ready in ${Date.now() - T0}ms`);
