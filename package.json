@@ -13,7 +13,8 @@
     "test": "vitest run",
     "issues": "node scripts/issues.mjs",
     "check:backlog": "node scripts/check-backlog.mjs",
-    "build:win": "electron-vite build && electron-builder --win zip --x64"
+    "build:win": "electron-vite build && electron-builder --win zip --x64",
+    "build:nsis": "electron-vite build && electron-builder --win nsis --x64"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

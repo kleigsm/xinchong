@@ -4,17 +4,18 @@
 
 ---
 
-## 一条命令
+## 两条命令
 
 ```powershell
-pnpm build:win
+pnpm build:win     # 免安装 zip（解压即用）
+pnpm build:nsis    # 安装包 Setup exe（P3-6）
 ```
 
 等价于：
 
 ```powershell
-pnpm build          # electron-vite 构建到 out/
-pnpm electron-builder --win zip --x64
+pnpm build                              # electron-vite 构建到 out/
+pnpm electron-builder --win zip  --x64  # 或 --win nsis --x64
 ```
 
 产物：
@@ -22,19 +23,34 @@ pnpm electron-builder --win zip --x64
 ```
 dist/
 ├── win-unpacked/                     ← 解压运行版（调试用）
-└── xinchong-win-x64-0.1.0.zip        ← 分发包，解压即用
+├── xinchong-win-x64-0.1.1.zip        ← 免安装分发包，解压即用
+└── XinChong-Setup-0.1.1.exe          ← 安装包（Setup）
 ```
+
+### 安装包怎么用
+
+- 双击 Setup → 中文向导 → 可选安装目录
+- 默认装到**当前用户**：`%LOCALAPPDATA%\Programs\XinChong`，不需要管理员权限
+- 装完自动建：桌面快捷方式「芯宠」、开始菜单「芯宠」、控制面板卸载项（`芯宠 0.1.1`）
+- 静默安装：`XinChong-Setup-0.1.1.exe /S`
+- 静默卸载：`"%LOCALAPPDATA%\Programs\XinChong\Uninstall XinChong.exe" /S /currentuser`
+- 卸载**不删** `%APPDATA%\xinchong`（角色、设置、日志留着，重装后能接着用）
+
+> 安装目录是纯英文（`XinChong`，不是「芯宠」）：Electron 在非 ASCII 路径下会静默崩溃（D-404），
+> 所以 `electron-builder.yml` 里 `productName` 必须是英文，中文只出现在快捷方式显示名上。
 
 ---
 
-## 当前体积
+## 当前体积（2026-12-09 实测，v0.1.1）
 
 | 项目 | 大小 |
 |---|---|
-| zip 分发包 | **135.1 MB** |
-| 解压后 | 309 MB |
-| 其中 app.asar（我们的代码） | **0.11 MB** |
+| 安装包 `XinChong-Setup-0.1.1.exe` | **111.1 MB** |
+| zip 分发包 | **138.7 MB** |
+| 解压后 | 313.5 MB |
+| 其中 app.asar（我们的代码） | **≈0.13 MB** |
 
+> 安装包比 zip 小 27 MB：zip 是整包 deflate，Setup 里是 NSIS 的 LZMA 固实压缩。
 > 剩下的都是 Electron 运行时（Chromium + Node）。
 
 **已做的体积优化**：
@@ -162,3 +178,47 @@ gh release create v0.1.0 .\dist\xinchong-win-x64-0.1.0.zip `
 晚高峰时走代理更慢（49 KB/s），只能直连硬扛。
 
 **教训**：以后发版尽量排在凌晨；或者配 GitHub Actions 云端构建，彻底绕开本地上行。
+---
+
+## 安装包（P3-6）：踩过的坑与验收记录
+
+### 坑 1：下载 NSIS 工具链 `read ECONNRESET`
+
+`electron-builder` 第一次做 NSIS 时会从 GitHub 下三样东西：`nsis-3.0.4.1`、
+`nsis-resources-3.4.1`、`winCodeSign`。国内网络下经常挂：
+
+```
+• downloaded label=nsis-3.0.4.1.7z progress=100%
+⨯ read ECONNRESET
+```
+
+**解决**：换国内镜像（本次实测一次通过）：
+
+```powershell
+$env:ELECTRON_BUILDER_BINARIES_MIRROR = "https://npmmirror.com/mirrors/electron-builder-binaries/"
+pnpm build:nsis
+```
+
+下完会缓存在 `%LOCALAPPDATA%\electron-builder\Cache`，之后再打包不用再下。
+
+### 坑 2：证书检查让构建中断
+
+和 zip 一样，没配签名证书时要关掉自动发现：
+
+```powershell
+$env:CSC_IDENTITY_AUTO_DISCOVERY = "false"
+```
+
+### 验收记录（2026-12-09，本机实测）
+
+| 检查项 | 结果 |
+|---|---|
+| `XinChong-Setup-0.1.1.exe` 产出 | ✅ 111.1 MB |
+| 静默安装 `Setup.exe /S` | ✅ 退出码 0 |
+| 安装目录 | ✅ `%LOCALAPPDATA%\Programs\XinChong`（纯英文路径） |
+| 桌面快捷方式「芯宠」 | ✅（本机桌面重定向到 `D:\Users\20982\Desktop`，也在那） |
+| 开始菜单「芯宠」 | ✅ `%APPDATA%\Microsoft\Windows\Start Menu\Programs\芯宠.lnk` |
+| 卸载注册项 | ✅ `芯宠 0.1.1`，`UninstallString` 指向 `Uninstall XinChong.exe /currentuser` |
+| 安装后能启动 | ✅ 窗口标题「芯宠」，`renderer ready`，打包版诊断包可用 |
+| 静默卸载 `/S /currentuser` | ✅ 安装目录 / 两个快捷方式 / 卸载项全部清除 |
+| 卸载后用户数据 | ✅ `%APPDATA%\xinchong` 保留（设计如此）|
