@@ -69,7 +69,7 @@
 | P2-11 | 自定义音效包导入 | F5 | P1-6 | ✅ 文件夹 + manifest.json 导入（校验 id/文件/大小/时长/路径），设置页可选主题、试听、删除；删正在用的包自动切回内置。规格见 `docs/specs/sounds/custom-sound-integration.md`，zip 导入留待需要时 | 1d | 代码 | 高晟铭 | ✅ |
 | P2-12 | 视觉升级（桌宠感） | F2/F5 | P2-4 | 👀 **Step 1 已实现**：脚下软阴影 / 视线跟随 / 眨眼 / 拖拽惯性 + 落地回弹 / 设置面板过渡；84 条单测（+13）；真机空闲 CPU 1%。PixiJS 滤镜 POC 与 Live2D/Spine 留待后续。方案与验收见 `docs/tasks/p2-12-visual-upgrade.md` | 3d | 代码 | 林予炫 | ✅ |
 | P2-14 | 桌宠光晕自定义 | F3 | P1-8 | 独立 #pet-glow 层，L2/L3 动画期间保留；8 色板 + 系统取色器 + HEX + 吸管 + 强度；跟随性格；命中半径覆盖光晕边缘；设置窗口置顶保证取色 | 2d | 内容+代码 | 胡汇兴 | ✅ |
-| P2-15 | 崩溃可观测性与诊断包 | N6 | P3-1 | a) 崩溃捕获：uncaughtException / unhandledRejection / render-process-gone / child-process-gone → crashes.log（堆栈+版本+时间，0.3d）b) 诊断包：zip（main.log + crashes.log + 脱敏 settings.json + 系统信息）SaveDialog 导出（0.7d）。**脱敏必做**：家目录→%USER%、Key 绝不入包 | 1d | 代码 | 林予炫 | 👀 |
+| P2-15 | 崩溃可观测性与诊断包 | N6 | P3-1 | a) 崩溃捕获：uncaughtException / unhandledRejection / render-process-gone / child-process-gone → crashes.log（堆栈+版本+时间，0.3d）b) 诊断包：zip（main.log + crashes.log + 脱敏 settings.json + 系统信息）SaveDialog 导出（0.7d）。**脱敏必做**：家目录→%USER%、Key 绝不入包 | 1d | 代码 | 林予炫 | ✅ |
 | P2-9 | 声音资产化（可导入声音包） | F5 | P2-8 | 声音包格式（含授权字段）+ 用户导入；**需先过合规闸**（不做克隆真人声音） | 2d | 代码 | 林予炫 | ⬜ |
 | P2-10 | 对话上下文本地存档 + 按形象隔离 | F10 | P2-6 | 修 3 个 bug：跨形象串味 / 重启失忆 / 只带 3 轮；chats.json 按角色键分库，存 20 轮发 6 轮；设置页可查看与清空。见 docs/tasks/p2-10-chat-memory.md | 0.5d | 代码 | 子对话 | ✅ |
 
@@ -84,7 +84,7 @@
 | P3-3 | 用户测试 | — | T1 | 5 人试用，记录问题并分级（P0 崩溃 / P1 卡顿 / P2 体验） | 2d | 测试 | 朱哲弘 | ⬜ |
 | P3-4 | 演示材料 | — | MVP | 3 分钟演示视频 + 答辩 PPT | 2d | 文档 | | ⬜ |
 | P3-5 | 桌面启动入口（本地稳定安装） | — | P3-1 | ✅ 打包产物放到仓库外 `E:\XinChongApp`；桌面 + 开始菜单快捷方式「芯宠」双击可启动；仓库重新打包不影响入口 | 0.5h | 部署 | 高晟铭 | ✅ |
-| P3-6 | NSIS 安装包 | — | P3-5 | `electron-builder` 加 nsis target：产出 Setup exe；装完自动建桌面 + 开始菜单 + 卸载项；安装目录英文；体积记录进 docs/packaging.md | 0.5d | 代码 | 林予炫 | 👀 |
+| P3-6 | NSIS 安装包 | — | P3-5 | `electron-builder` 加 nsis target：产出 Setup exe；装完自动建桌面 + 开始菜单 + 卸载项；安装目录英文；体积记录进 docs/packaging.md | 0.5d | 代码 | 林予炫 | ✅ |
 | P3-7 | 发 v0.1.2 | — | P3-1 | 把 petpet / 174 条台词 / 9 种音效 / 3 个 bug 修复交付出去；官网同步版本号 | 0.5h | 部署 | 高晟铭 | ⬜ |
 
 ---
