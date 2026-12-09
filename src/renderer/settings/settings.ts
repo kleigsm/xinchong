@@ -1,4 +1,4 @@
-import type { Settings } from "../../shared/types";
+﻿import type { Settings } from "../../shared/types";
 import type { PetListItem, PersonalityInfo, SettingsApi, SystemInfo } from "../../shared/settings-api";
 import { SOUND_THEMES } from "../../shared/sound-themes";
 import type { PrivacyClearTarget } from "../../shared/privacy";
@@ -1070,6 +1070,16 @@ async function pageSystem(): Promise<string> {
     )}
 
     ${card(
+      "诊断",
+      "🩺",
+      row(
+        "导出诊断包",
+        `<button class="btn small" data-action="export-diagnostics">导出</button>`,
+        "打包版本、系统信息、设置（已脱敏）、运行日志、崩溃日志，压成一个 zip；发给我就能定位问题",
+      ) + `<div id="diagnostics-result" class="hint"></div>`,
+    )}
+
+    ${card(
       "危险操作",
       "!",
       row(
@@ -1344,6 +1354,24 @@ function bindEvents(): void {
     if (action === "export-template") void window.api.exportTemplate();
     if (action === "open-userdata") void window.api.openUserData();
     if (action === "open-log") void window.api.openLogFolder();
+
+    if (action === "export-diagnostics") {
+      const box = document.getElementById("diagnostics-result");
+      if (box) {
+        box.textContent = "正在打包…";
+        box.style.color = "#8a8a90";
+      }
+      void window.api.exportDiagnostics().then((result) => {
+        if (!box) return;
+        if (!result) {
+          box.textContent = "已取消";
+          box.style.color = "#8a8a90";
+          return;
+        }
+        box.textContent = `已导出 ${result.entries.length} 个文件 → ${result.path}（${Math.round(result.bytes / 1024)} KB）`;
+        box.style.color = "#3f8f5f";
+      });
+    }
 
     if (action === "chat-save") {
       const input = document.getElementById("chat-key-input") as HTMLInputElement | null;

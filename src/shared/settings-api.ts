@@ -18,6 +18,16 @@ export interface PersonalityInfo {
   label: string;
 }
 
+/** P2-15 诊断包导出结果（取消时为 null） */
+export interface DiagnosticBundleResult {
+  /** 落盘路径 */
+  path: string;
+  /** zip 字节数 */
+  bytes: number;
+  /** 包内文件清单 */
+  entries: string[];
+}
+
 export interface SystemInfo {
   version: string;
   electron: string;
@@ -71,6 +81,8 @@ export interface SettingsApi {
   getSystemInfo(): Promise<SystemInfo>;
   openUserData(): Promise<void>;
   openLogFolder(): Promise<void>;
+  /** P2-15：导出脱敏诊断包；用户取消返回 null */
+  exportDiagnostics(): Promise<DiagnosticBundleResult | null>;
   resetSettings(): Promise<Settings>;
   confirm(message: string, detail: string): Promise<boolean>;
 }
