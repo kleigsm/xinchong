@@ -85,6 +85,11 @@ export interface Settings {
   presenceShadow: boolean;
   /** 面板过渡：设置页标题/卡片依次淡入 */
   presencePanelMotion: boolean;
+  /**
+   * 高对比度（P1-14）：手动开关。系统 `prefers-contrast: more` 打开时也会自动生效，
+   * 两者取"或"。只作用于设置面板与快捷面板，桌宠透明窗不变。
+   */
+  highContrast: boolean;
 }
 
 /** preload 通过 contextBridge 暴露给渲染进程的 API */

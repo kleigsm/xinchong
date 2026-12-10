@@ -111,9 +111,17 @@ function bind(): void {
 async function refresh(): Promise<void> {
   state = await window.quickPanel.getState();
   settings = state.settings;
+  applyHighContrast();
   renderPersonality();
   renderStatus();
   renderControls();
+}
+
+/** P1-14：高对比度 = 手动开关 或 系统偏好（和设置窗同一套判定） */
+function applyHighContrast(): void {
+  const prefersMore = window.matchMedia?.("(prefers-contrast: more)").matches ?? false;
+  const on = settings.highContrast === true || prefersMore;
+  document.body.classList.toggle("high-contrast", on);
 }
 
 void refresh();

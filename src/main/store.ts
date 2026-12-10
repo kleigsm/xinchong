@@ -49,6 +49,8 @@ const DEFAULTS: Settings = {
   presenceLanding: true,
   presenceShadow: true,
   presencePanelMotion: true,
+  // P1-14 高对比度：默认关；系统开了 prefers-contrast: more 时会自动生效
+  highContrast: false,
 };
 
 let cache: Settings | null = null;
