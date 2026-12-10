@@ -1,4 +1,4 @@
-# 2026-12-10 · P2-8 台词发声（代码链路）
+﻿# 2026-12-10 · P2-8 台词发声（代码链路）
 
 - 处理人：林予炫
 - 任务书：`docs/BACKLOG.md` P2-8「174 条台词 × 3 套音色，离线生成 ogg，运行时只播文件」
@@ -19,7 +19,7 @@
 | 文件 | 作用 |
 |---|---|
 | `src/renderer/voice.ts` | `voiceKey()` 文本哈希、`resolveVoiceUrl()` 查表、`SpeechPlayer` 播放器、内置 SHA-1 |
-| `src/renderer/voice.test.ts` | 13 条单测：SHA-1 标准向量、哈希稳定性、路径匹配、ogg 优先、空表静默 |
+| `src/renderer/voice.test.ts` | 9 条单测：SHA-1 标准向量（3）、哈希稳定性（3）、路径匹配与优先级（3） |
 | `src/renderer/main.ts` | 新增 `say()` 统一入口：气泡 + 语音，替掉 6 处分散的 `bubble.show(line)` |
 | `src/shared/types.ts` / `src/main/store.ts` | `voiceEnabled`（默认开）、`voiceVolume`（默认 1，独立于音效音量） |
 | `src/renderer/settings/settings.ts` | 声音页新增「台词发声」卡片（开关 + 音量 + 素材未就绪提示） |
