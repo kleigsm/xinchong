@@ -571,7 +571,11 @@ function pageAppearance(): string {
 
 async function pageSound(): Promise<string> {
   const percent = Math.round(settings.volume * 100);
+  const voicePercent = Math.round((settings.voiceVolume ?? 1) * 100);
   const userPacks = await window.api.soundPacks();
+
+  // P2-8：音频文件还没生成时不出声，这里把预期说清楚，免得用户以为开关坏了
+  const voiceHint = "语音素材还没生成：现在打开也不会出声，音频包放进程序后自动生效。";
 
   // 内置主题 + 用户导入的包，一起放进同一个选择器（P2-11）
   const themeOptions = [
@@ -624,6 +628,27 @@ async function pageSound(): Promise<string> {
            <span class="range-value" id="volume-value">${percent}%</span>
          </div>
        </div>`,
+    )}
+
+    ${card(
+      "台词发声",
+      "🗣",
+      row(
+        "念出台词",
+        toggle("voiceEnabled", settings.voiceEnabled !== false),
+        "气泡里的话同时放语音；静音或勿扰时不出声",
+      ) +
+        `<div class="row">
+           <div>
+             <div class="label">语音音量</div>
+             <div class="hint">和上面的音效音量互相独立</div>
+           </div>
+           <div class="control">
+             <input type="range" min="0" max="100" step="5" value="${voicePercent}" data-action="voice-volume" />
+             <span class="range-value" id="voice-volume-value">${voicePercent}%</span>
+           </div>
+         </div>` +
+        `<div class="note">${voiceHint}</div>`,
     )}
 
     ${card(
@@ -1510,6 +1535,15 @@ function bindEvents(): void {
       const label = document.getElementById("volume-value");
       if (label) label.textContent = `${percent}%`;
       void window.api.patchSettings({ volume: percent / 100 });
+      return;
+    }
+
+    // P2-8：语音音量独立于音效音量
+    if (el.dataset.action === "voice-volume") {
+      const percent = Number(el.value);
+      const label = document.getElementById("voice-volume-value");
+      if (label) label.textContent = `${percent}%`;
+      void window.api.patchSettings({ voiceVolume: percent / 100 });
       return;
     }
 

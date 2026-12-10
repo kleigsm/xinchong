@@ -1,4 +1,4 @@
-import { PetView } from "./pet-view";
+﻿import { PetView } from "./pet-view";
 import { PACKS } from "./pets";
 import { PetStateMachine } from "./state-machine";
 import { SpeechBubble } from "./bubble";
@@ -6,6 +6,7 @@ import { LineEngine } from "./line-engine";
 import { INTENT_SCENE, detectIntent, pickComfort } from "./intent";
 import { gazeOffset, landingBounce, nextBlinkDelay, pointerSpeed, presenceFlags } from "./presence";
 import { SoundPlayer } from "./audio";
+import { SpeechPlayer } from "./voice";
 import { playPetpet, stopPetpet } from "./petpet";
 import { playFx } from "./fx";
 import { DEFAULT_PERSONALITY, isPersonalityId } from "../shared/personalities";
@@ -32,6 +33,8 @@ let guideShown = false;
 const view = new PetView(petEl, PACKS[currentPackId]);
 const bubble = new SpeechBubble(bubbleEl);
 const sound = new SoundPlayer(PACKS[currentPackId]);
+/** P2-8：台词发声（缺音频时静默，不影响其它功能） */
+const voice = new SpeechPlayer();
 
 // 话术引擎：按「性格 × 场景」挑台词，换角色时 setBank 整体替换
 let lineEngine = new LineEngine(PACKS[currentPackId].lines);
@@ -149,13 +152,13 @@ const machine = new PetStateMachine(view, {
       const nightLine =
         morningLine === null && Math.random() < 0.3 ? lineEngine.pick("night") : null;
       const line = morningLine ?? nightLine ?? lineEngine.pick("click");
-      if (line) bubble.show(line);
+      if (line) say(line);
     }
 
     // 入睡时说一句晚安（场景 sleep）
     if (to === "sleep") {
       const line = lineEngine.pick("sleep");
-      if (line) bubble.show(line, 4000);
+      if (line) say(line, 4000);
     }
 
     // 四个性格动作：招手 / 伸懒腰 / 摸头 / 生气
@@ -163,7 +166,7 @@ const machine = new PetStateMachine(view, {
     if (to === "wave" || to === "stretch" || to === "pat" || to === "angry") {
       sound.play(to);
       const line = lineEngine.pick(to);
-      if (line) bubble.show(line, 2500);
+      if (line) say(line, 2500);
     }
   },
 });
@@ -218,6 +221,19 @@ function maybeTalkWhenIdle(): void {
   lastIdleTalkAt = now;
   bubble.show(line, 4000);
   console.log("[idle] 主动说了一句");
+}
+
+/**
+ * 说一句台词：气泡 + 语音（P2-8）。
+ *
+ * 为什么要统一入口：台词散落在 8 处 ubble.show() 调用里，
+ * 如果每处各加一次语音，早晚会漏掉一处（而且要记得判断静音/勿扰）。
+ */
+function say(text: string, duration?: number): void {
+  bubble.show(text, duration);
+  // 静音 / 勿扰都不出声（任务书要求）；语音开关由 SpeechPlayer 自己判断
+  if (currentSettings?.muted || isDoNotDisturb()) return;
+  voice.play(currentPackId, text);
 }
 
 let pressOrigin: Point | null = null;
@@ -307,7 +323,7 @@ window.addEventListener("mousemove", (event: MouseEvent) => {
       if (!isDoNotDisturb()) {
         sound.play("drag");
         const line = lineEngine.pick("drag");
-        if (line) bubble.show(line);
+        if (line) say(line);
       }
       // 拖拽已经在 mousedown 时通知过主进程了，这里只切状态和动画
     }
@@ -472,6 +488,9 @@ function applySettings(settings: Settings): void {
   // 外观：速度与透明度都由播放器持有，改一次立刻生效
   view.setSpeed(settings.animationSpeed ?? 1);
   view.setOpacity(settings.petOpacity ?? 1);
+  // P2-8 台词发声：开关与音量都独立于音效
+  voice.setEnabled(settings.voiceEnabled !== false);
+  voice.setVolume(settings.voiceVolume ?? 1);
   // 生命感（P2-12）：五项单独开关，改完立刻生效；重新打开眨眼时补排下一轮
   const wasBlinking = presence.blink;
   Object.assign(presence, presenceFlags(settings));
@@ -586,7 +605,7 @@ async function sendChat(): Promise<void> {
   if (intent !== "none") {
     const scene = INTENT_SCENE[intent];
     const line = scene ? lineEngine.pick(scene) : null;
-    bubble.show(line ?? pickComfort(), 4000);
+    say(line ?? pickComfort(), 4000);
     console.log(`[chat] 本地意图=${intent}，未调用 API`);
     return;
   }
@@ -602,7 +621,7 @@ async function sendChat(): Promise<void> {
   // 失败回落：用引擎挑一句，保证它还是会说话
   console.log(`[chat] 失败(${result.reason}): ${result.message}`);
   const fallback = lineEngine.pick("click");
-  bubble.show(fallback ?? "嗯……", 4000);
+  say(fallback ?? "嗯……", 4000);
 }
 
 chatBox.addEventListener("mousedown", () => chatInput.focus());

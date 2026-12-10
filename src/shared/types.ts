@@ -90,6 +90,10 @@ export interface Settings {
    * 两者取"或"。只作用于设置面板与快捷面板，桌宠透明窗不变。
    */
   highContrast: boolean;
+  /** P2-8 台词发声：是否让桌宠把台词念出来（缺音频时本来就不出声） */
+  voiceEnabled: boolean;
+  /** P2-8 语音音量 0–1，和音效音量互相独立 */
+  voiceVolume: number;
 }
 
 /** preload 通过 contextBridge 暴露给渲染进程的 API */
