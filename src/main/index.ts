@@ -20,6 +20,7 @@ import { isClickThroughEnabled, normalizeDisplayMode } from "./display-mode";
 import { startHitTesting } from "./hit-test";
 import { isDragging, registerIpc } from "./ipc";
 import { startPerfSampling } from "./perf";
+import { captureVisualBaselines } from "./shot-capture";
 import { createTray, destroyTray, notifySettings } from "./tray";
 import { createMainWindow, startSizeGuard } from "./window";
 
@@ -142,6 +143,11 @@ app.whenReady().then(() => {
       setTimeout(() => {
         throw new Error("P2-15 uncaughtException 自检");
       }, 1600);
+    }
+
+    // 开发期：自动生成 T4 视觉基线截图（docs/testing/shots/）
+    if (process.env.XINCHONG_CAPTURE_BASELINES === "1") {
+      void captureVisualBaselines();
     }
 
     // 开发期：不走保存对话框，直接把诊断包写到 userData，方便自动化验证（P2-15）
