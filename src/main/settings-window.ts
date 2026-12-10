@@ -54,6 +54,14 @@ export function openSettingsWindow(): BrowserWindow {
     if (!win.isVisible()) win.show();
   });
 
+  // 设置页的 console 也要转发到主进程：否则页面里报错完全看不见（P0-1 的老坑），
+  // 键盘导航这类行为也没法从日志里验证（P1-14）
+  win.webContents.on("console-message", (event, _level, message) => {
+    const text =
+      typeof message === "string" ? message : (event as unknown as { message: string }).message;
+    console.log(`[renderer] ${text}`);
+  });
+
   // 关掉只是隐藏，不销毁（下次打开秒开）
   win.on("close", (event) => {
     if (!win.isDestroyed() && !(win as unknown as { forceClose?: boolean }).forceClose) {

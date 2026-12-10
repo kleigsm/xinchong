@@ -842,3 +842,72 @@ body.no-motion .content > .card,
 body.no-motion .content > .about-card {
   animation: none;
 }
+
+/* ============================================================
+   P1-14 可访问性
+   ============================================================ */
+
+/*
+ * 统一焦点环：只在键盘操作时出现（:focus-visible），鼠标点不闪。
+ * 用 outline 而不是 box-shadow，这样不会被元素的 border-radius 裁掉。
+ */
+:where(button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* 导航项本身是圆角块，环贴近一点更好看 */
+.nav-item:focus-visible {
+  outline-offset: -2px;
+}
+
+/* 输入框原来把 outline 关掉了，这里给键盘用户补回来 */
+.glow-hex:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/*
+ * 高对比度：手动开关（body.high-contrast）与系统 prefers-contrast 共用一个类，
+ * JS 负责把两者合并成类名（见 settings.ts 的 applyHighContrast）。
+ */
+body.high-contrast {
+  --bg: #f2f2f4;
+  --card: #ffffff;
+  --card-2: #e9e9ee;
+  --text: #000000;
+  --muted: #4a4a52;
+  --line: #b9b9c2;
+  --shadow: 0 0 0 1px #b9b9c2, 0 2px 6px rgba(0, 0, 0, 0.12);
+}
+
+/* 选中态：不只靠底色，再加一条左边框，色觉差异用户也能分辨 */
+body.high-contrast .nav-item.active {
+  box-shadow: none;
+  border-left: 3px solid var(--accent);
+  padding-left: 11px;
+  background: var(--accent-soft);
+}
+
+body.high-contrast .nav-item:focus-visible {
+  outline-width: 3px;
+}
+
+/* 控件边界更明显：开关、分段按钮、卡片描边 */
+body.high-contrast .switch {
+  box-shadow: 0 0 0 1.5px #6b6b74;
+}
+
+body.high-contrast .card,
+body.high-contrast .about-card {
+  border: 1px solid var(--line);
+}
+
+body.high-contrast .segmented button.active {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
+}
+
+body.high-contrast .hint {
+  color: #3a3a42;
+}

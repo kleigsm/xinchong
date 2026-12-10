@@ -1,9 +1,10 @@
-﻿import type { Settings } from "../../shared/types";
+import type { Settings } from "../../shared/types";
 import type { PetListItem, PersonalityInfo, SettingsApi, SystemInfo } from "../../shared/settings-api";
 import { SOUND_THEMES } from "../../shared/sound-themes";
 import type { PrivacyClearTarget } from "../../shared/privacy";
 import { formatBytes, networkStatus } from "../../shared/privacy";
 import { MAX_SOUND_DURATION_SEC } from "../../shared/sound-pack";
+import { escapeAction, nextNavIndex, shouldUseHighContrast } from "./keyboard";
 
 import shySheet from "../assets/pet-shy.png";
 import cheerfulSheet from "../assets/pet-cheerful.png";
@@ -499,6 +500,11 @@ function pageAppearance(): string {
           floating
             ? "关掉后其它窗口会盖住它；这是预期行为，随时可以再打开"
             : "「仅窗口内」模式下不生效：该模式本来就不置顶",
+        ) +
+        row(
+          "高对比度",
+          toggle("highContrast", settings.highContrast === true),
+          "加深文字与边框、突出选中项；系统里开了「更多对比度」时也会自动生效",
         ),
     )}
 
@@ -1138,11 +1144,28 @@ async function render(page: Page): Promise<void> {
   currentPage = page;
   // P2-12 生命感：关掉「面板过渡」后本页不再做淡入，改完立刻生效（也顺手避免动画闪一下）
   document.body.classList.toggle("no-motion", settings.presencePanelMotion === false);
+  // P1-14 高对比度：手动开关或系统 prefers-contrast 都可能变，每次渲染重算
+  applyHighContrast();
   for (const btn of document.querySelectorAll<HTMLElement>("#nav .nav-item")) {
-    btn.classList.toggle("active", btn.dataset.page === page);
+    const active = btn.dataset.page === page;
+    btn.classList.toggle("active", active);
+    // 漫游 tabindex（P1-14）：Tab 只停在当前项，其余用 ↑↓ 走。
+    // 否则按 10 次 Tab 才能进正文，键盘用户会疯。
+    btn.setAttribute("tabindex", active ? "0" : "-1");
+    if (active) btn.setAttribute("aria-current", "page");
+    else btn.removeAttribute("aria-current");
   }
   content.innerHTML = await renderers[page]();
   if (page === "appearance") requestAnimationFrame(drawGlowPetCanvas);
+  // 切页打一行：排查键盘导航/深链问题时有据可查（控制台会转发到主进程日志）
+  console.log(`[settings] page=${page}`);
+}
+
+/** P1-14：高对比度 = 手动开关 或 系统偏好，二者取或 */
+function applyHighContrast(): void {
+  const prefersMore = window.matchMedia?.("(prefers-contrast: more)").matches ?? false;
+  const on = shouldUseHighContrast(settings.highContrast, prefersMore);
+  document.body.classList.toggle("high-contrast", on);
 }
 
 async function reload(): Promise<void> {
@@ -1267,6 +1290,38 @@ function bindEvents(): void {
     void render(target.dataset.page as Page);
   });
 
+  // P1-14 键盘可达：导航项里 ↑↓ 直接切页，Home/End 跳首尾（漫游 tabindex 见 render）
+  document.getElementById("nav")?.addEventListener("keydown", (event) => {
+    const key = event.key;
+    if (key !== "ArrowDown" && key !== "ArrowUp" && key !== "Home" && key !== "End") return;
+
+    const items = [...document.querySelectorAll<HTMLButtonElement>("#nav .nav-item")];
+    if (items.length === 0) return;
+
+    const current = items.indexOf(document.activeElement as HTMLButtonElement);
+    event.preventDefault();
+    const next = nextNavIndex(current, items.length, key);
+    items[next].focus();
+    const page = items[next].dataset.page as Page | undefined;
+    if (page) void render(page);
+  });
+
+  // P1-14：Esc 关设置窗。焦点在输入框里时先退出输入（避免输入 Key 时误关）
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    if (escapeAction(document.activeElement?.tagName) === "blur") {
+      (document.activeElement as HTMLElement).blur();
+      return;
+    }
+    event.preventDefault();
+    window.close();
+  });
+
+  // 系统里切换「更多对比度」时，不用重启设置窗也能跟上
+  window.matchMedia?.("(prefers-contrast: more)").addEventListener?.("change", () => {
+    applyHighContrast();
+  });
+
   content.addEventListener("click", (event) => {
     const el = (event.target as HTMLElement).closest<HTMLElement>("[data-action]");
     if (!el) return;
@@ -1282,6 +1337,8 @@ function bindEvents(): void {
         el.setAttribute("aria-pressed", String(next));
         if (key === "glowFollow" || key === "glowEnabled" || key === "presencePanelMotion")
           void reload();
+        // P1-14：高对比度改完立刻整页重算类名（并让选中态跟着刷新）
+        if (key === "highContrast") void reload();
       });
     }
 
