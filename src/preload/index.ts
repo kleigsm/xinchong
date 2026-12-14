@@ -70,6 +70,7 @@ const api: PetApi = {
 
 /** 设置窗口用：请求-响应 */
 const settingsApi = {
+  minimizeWindow: () => ipcRenderer.send("window:minimize"),
   getSettings: () => ipcRenderer.invoke("api:settings:get"),
   patchSettings: (patch: Partial<Settings>) => ipcRenderer.invoke("api:settings:patch", patch),
   listPets: () => ipcRenderer.invoke("api:pets:list"),

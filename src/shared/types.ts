@@ -90,6 +90,8 @@ export interface Settings {
    * 两者取"或"。只作用于设置面板与快捷面板，桌宠透明窗不变。
    */
   highContrast: boolean;
+  /** 控制中心主题：跟随系统 / 浅色 / 深色（沉浸式控制中心 P1） */
+  theme: "system" | "light" | "dark";
   /** P2-8 台词发声：是否让桌宠把台词念出来（缺音频时本来就不出声） */
   voiceEnabled: boolean;
   /** P2-8 语音音量 0–1，和音效音量互相独立 */

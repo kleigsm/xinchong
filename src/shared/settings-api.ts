@@ -38,6 +38,8 @@ export interface SystemInfo {
 }
 
 export interface SettingsApi {
+  /** 控制中心自绘标题栏：最小化当前窗口 */
+  minimizeWindow(): void;
   getSettings(): Promise<Settings>;
   patchSettings(patch: Partial<Settings>): Promise<Settings>;
   listPets(): Promise<PetListItem[]>;

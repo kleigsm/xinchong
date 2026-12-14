@@ -25,12 +25,13 @@ export function openSettingsWindow(): BrowserWindow {
   }
 
   const win = new BrowserWindow({
-    width: 760,
-    height: 580,
-    minWidth: 680,
-    minHeight: 480,
-    title: "芯宠 · 设置",
-    backgroundColor: "#faf7f5",
+    width: 1040,
+    height: 700,
+    minWidth: 900,
+    minHeight: 620,
+    title: "芯宠 · 控制中心",
+    backgroundColor: "#0d0c11",
+    frame: false,
     show: false,
     autoHideMenuBar: true,
     webPreferences: {

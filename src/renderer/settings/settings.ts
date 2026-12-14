@@ -1,10 +1,10 @@
-import type { Settings } from "../../shared/types";
+import type { QuickPanelApi, Settings } from "../../shared/types";
 import type { PetListItem, PersonalityInfo, SettingsApi, SystemInfo } from "../../shared/settings-api";
 import { SOUND_THEMES } from "../../shared/sound-themes";
 import type { PrivacyClearTarget } from "../../shared/privacy";
 import { formatBytes, networkStatus } from "../../shared/privacy";
 import { MAX_SOUND_DURATION_SEC } from "../../shared/sound-pack";
-import { escapeAction, nextNavIndex, shouldUseHighContrast } from "./keyboard";
+import { escapeAction, nextNavIndex, shouldUseHighContrast, type NavKey } from "./keyboard";
 
 import shySheet from "../assets/pet-shy.png";
 import cheerfulSheet from "../assets/pet-cheerful.png";
@@ -13,20 +13,12 @@ import tsundereSheet from "../assets/pet-tsundere.png";
 declare global {
   interface Window {
     api: SettingsApi;
+    quickPanel: QuickPanelApi;
   }
 }
 
-type Page =
-  | "pets"
-  | "personality"
-  | "appearance"
-  | "sound"
-  | "behavior"
-  | "chat"
-  | "system"
-  | "privacy"
-  | "help"
-  | "about";
+/** 控制中心 6 个一级 tab（沉浸式布局 P1） */
+type Page = "pets" | "hall" | "sound" | "behavior" | "system" | "about";
 
 let settings: Settings;
 let pets: PetListItem[] = [];
@@ -186,6 +178,13 @@ async function refresh(): Promise<void> {
     window.api.listPets(),
     window.api.getPersonalities(),
   ]);
+  applyTheme();
+}
+
+/** 控制中心主题：把设置里的 theme 写到 <html data-theme>，CSS 只切变量 */
+function applyTheme(): void {
+  const theme = settings.theme === "light" || settings.theme === "dark" ? settings.theme : "system";
+  document.documentElement.dataset.theme = theme;
 }
 
 /* ---------------- 组件 ---------------- */
@@ -470,6 +469,24 @@ function pageAppearance(): string {
   return `
     <h2 class="page-title">外观</h2>
     <p class="page-sub">让它淡一点、快一点，或者换一圈喜欢的颜色。</p>
+
+    ${card(
+      "界面主题",
+      "◐",
+      row(
+        "控制中心主题",
+        segmented(
+          "theme",
+          [
+            { label: "跟随系统", value: "system" },
+            { label: "浅色", value: "light" },
+            { label: "深色", value: "dark" },
+          ],
+          settings.theme ?? "system",
+        ),
+        "只影响控制中心 / 设置页，桌宠透明窗不变",
+      ),
+    )}
 
     ${card(
       "显示",
@@ -1150,19 +1167,106 @@ function pageAbout(): string {
     )}`;
 }
 
+/* ---------------- 沉浸式控制中心（P1） ---------------- */
+
+/** 我的形象：当前形象舞台 + 信息卡 + 底部 shelf（内置/导入），下面接角色管理与导入 */
+async function pageHome(): Promise<string> {
+  const chatCounts = chatCountMap(await window.api.chatHistory());
+  const currentKey = currentCharacterKey();
+  const currentName = settings.activePetId
+    ? (pets.find((p) => p.id === settings.activePetId)?.name ?? "自定义角色")
+    : (PERSONALITY_NAMES[settings.personality] ?? settings.personality);
+  const currentDesc = settings.activePetId
+    ? "我导入的角色"
+    : (PERSONALITY_DESC[settings.personality] ?? "");
+  const currentTurns = chatCounts.get(currentKey) ?? 0;
+
+  const shelfItems: Array<{ key: string; name: string; kind: string; active: boolean }> = [
+    ...personalities.map((p) => ({
+      key: `builtin:${p.id}`,
+      name: PERSONALITY_NAMES[p.id] ?? p.label,
+      kind: "内置",
+      active: !settings.activePetId && settings.personality === p.id,
+    })),
+    ...pets.map((pet) => ({
+      key: `custom:${pet.id}`,
+      name: pet.name,
+      kind: pet.kind === "l2" ? "单图" : "多帧",
+      active: settings.activePetId === pet.id,
+    })),
+  ];
+
+  const shelf = shelfItems
+    .map(
+      (item) => `
+      <button class="shelf-item ${item.active ? "active" : ""}"
+        data-action="${item.key.startsWith("builtin:") ? "use-builtin" : "use-pet"}"
+        data-id="${esc(item.key.replace(/^(builtin|custom):/, ""))}"
+        title="${esc(item.name)} · ${esc(item.kind)}">
+        <span class="shelf-art">${avatarHtml(item.key, 104)}</span>
+        <span class="shelf-name">${esc(item.name)}</span>
+        <span class="shelf-kind">${esc(item.kind)}</span>
+      </button>`,
+    )
+    .join("");
+
+  return `
+    <section class="hero">
+      <div class="hero-stage">
+        <div class="eyebrow">CURRENT COMPANION</div>
+        <div class="hero-pet">${avatarHtml(currentKey, 300)}</div>
+      </div>
+      <aside class="glass hero-info">
+        <div class="eyebrow">当前形象</div>
+        <h2 class="hero-name">${esc(currentName)}</h2>
+        <p class="hero-desc">${esc(currentDesc)}</p>
+        <div class="chips">
+          ${settings.activePetId ? `<span class="chip">自定义</span>` : `<span class="chip">内置</span>`}
+          <span class="chip">${currentTurns > 0 ? `${currentTurns} 条对话` : "还没聊过"}</span>
+          ${settings.muted ? `<span class="chip">静音</span>` : ""}
+          ${settings.dnd ? `<span class="chip">勿扰</span>` : ""}
+        </div>
+        <div class="hero-actions">
+          <button class="btn primary" data-action="pet-action" data-name="wave">招手</button>
+          <button class="btn" data-action="pet-action" data-name="pat">摸头</button>
+          <button class="btn" data-action="pet-action" data-name="hide">隐藏</button>
+        </div>
+      </aside>
+    </section>
+
+    <section class="shelf-wrap">
+      <div class="shelf-head">
+        <span>我的形象</span>
+        <span class="shelf-hint">← → 切换 · Enter 使用</span>
+      </div>
+      <div class="shelf" id="shelf" role="listbox" aria-label="我的形象">${shelf}</div>
+    </section>
+
+    ${await pagePets()}
+    ${await pagePersonality()}`;
+}
+
+/** 外观大厅：P1 只占位，策展/下载留给后续（任务书 P1 不接真实下载） */
+function pageHall(): string {
+  return `
+    <h2 class="page-title">外观大厅</h2>
+    <p class="page-sub">看看大家分享的桌宠形象——浏览、下载、换上新外貌。</p>
+    <div class="empty hall-empty">
+      <div class="hall-title">外观大厅正在布置中</div>
+      <div>第一期会先上「官方策展」：内置与精选形象的静态目录，
+      之后会支持用户上传与下载（P2-16 / P2-17）。</div>
+    </div>`;
+}
+
 /* ---------------- 渲染与事件 ---------------- */
 
 const renderers: Record<Page, () => string | Promise<string>> = {
-  pets: pagePets,
-  personality: pagePersonality,
-  appearance: pageAppearance,
+  pets: pageHome,
+  hall: pageHall,
   sound: pageSound,
-  behavior: pageBehavior,
-  chat: pageChat,
-  system: pageSystem,
-  privacy: pagePrivacy,
-  help: pageHelp,
-  about: pageAbout,
+  behavior: async () => `${pageBehavior()}${pageAppearance()}`,
+  system: async () => `${await pageSystem()}${await pageChat()}${await pagePrivacy()}`,
+  about: async () => `${pageAbout()}${pageHelp()}`,
 };
 
 async function render(page: Page): Promise<void> {
@@ -1181,7 +1285,8 @@ async function render(page: Page): Promise<void> {
     else btn.removeAttribute("aria-current");
   }
   content.innerHTML = await renderers[page]();
-  if (page === "appearance") requestAnimationFrame(drawGlowPetCanvas);
+  content.scrollTop = 0;
+  if (page === "behavior") requestAnimationFrame(drawGlowPetCanvas);
   // 切页打一行：排查键盘导航/深链问题时有据可查（控制台会转发到主进程日志）
   console.log(`[settings] page=${page}`);
 }
@@ -1309,23 +1414,29 @@ function drawGlowPetCanvas(): void {
 }
 
 function bindEvents(): void {
+  // 自绘标题栏（无系统边框）：最小化 / 关闭（关闭走 hide，主进程已经这样处理）
+  document.getElementById("win-min")?.addEventListener("click", () => window.api.minimizeWindow());
+  document.getElementById("win-close")?.addEventListener("click", () => window.close());
+
   document.getElementById("nav")?.addEventListener("click", (event) => {
     const target = (event.target as HTMLElement).closest<HTMLElement>(".nav-item");
     if (!target?.dataset.page) return;
     void render(target.dataset.page as Page);
   });
 
-  // P1-14 键盘可达：导航项里 ↑↓ 直接切页，Home/End 跳首尾（漫游 tabindex 见 render）
+  // P1-14 键盘可达：顶层 tab 用 ←/→（也兼容 ↑/↓）切页，Home/End 跳首尾
   document.getElementById("nav")?.addEventListener("keydown", (event) => {
     const key = event.key;
-    if (key !== "ArrowDown" && key !== "ArrowUp" && key !== "Home" && key !== "End") return;
+    if (!["ArrowLeft", "ArrowRight", "ArrowDown", "ArrowUp", "Home", "End"].includes(key)) return;
 
     const items = [...document.querySelectorAll<HTMLButtonElement>("#nav .nav-item")];
     if (items.length === 0) return;
 
     const current = items.indexOf(document.activeElement as HTMLButtonElement);
     event.preventDefault();
-    const next = nextNavIndex(current, items.length, key);
+    const navKey: NavKey =
+      key === "ArrowRight" ? "ArrowDown" : key === "ArrowLeft" ? "ArrowUp" : (key as NavKey);
+    const next = nextNavIndex(current, items.length, navKey);
     items[next].focus();
     const page = items[next].dataset.page as Page | undefined;
     if (page) void render(page);
@@ -1373,6 +1484,7 @@ function bindEvents(): void {
       const value = raw !== "" && !Number.isNaN(Number(raw)) ? Number(raw) : raw;
       void window.api.patchSettings({ [key]: value }).then((s) => {
         settings = s;
+        if (key === "theme") applyTheme();
         for (const btn of el.parentElement?.querySelectorAll("button") ?? []) {
           btn.classList.toggle("active", btn === el);
         }
@@ -1403,6 +1515,11 @@ function bindEvents(): void {
         .join("")
         .toUpperCase()}`;
       setGlowColor(hex);
+    }
+
+    if (action === "pet-action") {
+      const name = el.dataset.name as "wave" | "pat" | "stretch" | "hide" | "chat" | undefined;
+      if (name) window.quickPanel.action(name);
     }
 
     if (action === "use-pet") {
@@ -1511,7 +1628,7 @@ function bindEvents(): void {
         });
     }
 
-    if (action === "goto-privacy") void render("privacy");
+    if (action === "goto-privacy") void render("system");
 
     if (action === "privacy-clear") {
       void clearPrivacy((el.dataset.target ?? "all") as PrivacyClearTarget);
@@ -1525,6 +1642,26 @@ function bindEvents(): void {
           if (s) void reload();
         });
     }
+  });
+
+  content.addEventListener("keydown", (event) => {
+    const el = (event.target as HTMLElement).closest<HTMLElement>(".shelf-item");
+    if (!el) return;
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+
+    const items = [...document.querySelectorAll<HTMLButtonElement>("#shelf .shelf-item")];
+    const index = items.indexOf(el as HTMLButtonElement);
+    if (index < 0) return;
+    event.preventDefault();
+    const next =
+      event.key === "ArrowLeft"
+        ? (index - 1 + items.length) % items.length
+        : event.key === "ArrowRight"
+          ? (index + 1) % items.length
+          : event.key === "Home"
+            ? 0
+            : items.length - 1;
+    items[next].focus();
   });
 
   content.addEventListener("input", (event) => {
