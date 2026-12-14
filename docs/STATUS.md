@@ -136,7 +136,7 @@
 
 **建议解法**：GitHub Actions 云端构建。只推几 MB 源码，135MB 的包在 GitHub 机房内部生成，不经过本地上行。
 
-这个还没配，是发布环节的主要阻塞。
+**2026-12-14 已配置**：`.github/workflows/build.yml`（push / PR 时 typecheck + test + build + 打包 zip/安装包并上传 artifact）与 `.github/workflows/release.yml`（推 `v*` tag 自动建 Release 并上传 zip + 安装包），说明见 [`docs/packaging.md`](packaging.md)。发布环节的主要阻塞解除，等 v0.1.2 实际跑一次。
 
 ---
 
@@ -147,7 +147,7 @@
 | 1 | 控制中心 P1（设计 #67 已合并，代码未实现） | 高晟铭 |
 | 2 | 性能 5.89% → <5% | 高晟铭 |
 | 3 | T1 测试清单 + T2 多屏验证 + 用户测试 | 朱哲弘 / 林予炫 |
-| 4 | v0.1.2 / NSIS / GitHub Actions | 高晟铭 |
+| 4 | v0.1.2（NSIS 已完成；GitHub Actions 云端构建 2026-12-14 已配） | 高晟铭 |
 | 5 | 快捷面板视觉对齐 + 光晕 + 大厅封面 | B/C |
 
 ---
