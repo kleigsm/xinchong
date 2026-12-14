@@ -1,6 +1,6 @@
 import type { BrowserWindow } from "electron";
 import { screen } from "electron";
-import { clampToVisibleArea } from "./window";
+import { clampToVisibleArea, normalizeWindowSize } from "./window";
 
 /**
  * 监听显示器变化（插拔、分辨率、缩放调整），把窗口拉回可见区域。
@@ -10,6 +10,8 @@ export function watchDisplays(win: BrowserWindow): () => void {
   const handler = (): void => {
     if (win.isDestroyed()) return;
     console.log(`[display] changed → ${describeDisplays()}`);
+    // 缩放变化时 Electron 可能按 DPR 改窗口尺寸：先钉回基线，再夹回可见区
+    normalizeWindowSize(win);
     clampToVisibleArea(win);
   };
 

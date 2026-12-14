@@ -1,8 +1,9 @@
 import { BrowserWindow, screen } from "electron";
 import { join } from "node:path";
-import { PET_EDGE_MARGIN, PET_SIZE, WINDOW_HEIGHT, WINDOW_WIDTH } from "../shared/constants";
+import { WINDOW_HEIGHT, WINDOW_WIDTH } from "../shared/constants";
 import { isClickThroughEnabled, normalizeDisplayMode, shouldAlwaysOnTop } from "./display-mode";
 import { getSettings } from "./store";
+import { clampWindowToWorkArea, isSizeDrifted, type WindowSize } from "./window-geometry";
 
 /**
  * 创建桌宠主窗口：透明、无边框、不占任务栏、不抢焦点。
@@ -126,21 +127,7 @@ export function clampPosition(
   height: number,
 ): { x: number; y: number } {
   const display = screen.getDisplayMatching({ x, y, width, height });
-  const area = display.workArea;
-
-  // 角色：水平居中、贴底
-  const petCenterX = width / 2;
-  const petCenterY = height - PET_SIZE / 2;
-
-  const minX = area.x + PET_EDGE_MARGIN - petCenterX;
-  const maxX = area.x + area.width - PET_EDGE_MARGIN - petCenterX;
-  const minY = area.y + PET_EDGE_MARGIN - petCenterY;
-  const maxY = area.y + area.height - PET_EDGE_MARGIN - petCenterY;
-
-  return {
-    x: clamp(x, minX, maxX),
-    y: clamp(y, minY, maxY),
-  };
+  return clampWindowToWorkArea(x, y, width, height, display.workArea);
 }
 
 /**
@@ -169,20 +156,32 @@ export function clampToVisibleArea(win: BrowserWindow): void {
  * 基线取窗口创建后的实测尺寸而不是常量：透明窗口在 Windows 上会多出
  * 约 1px 的边框（实测 322×342），拿常量去比会一直误报。
  */
+/** 窗口创建后的实测尺寸（DIP），作为尺寸守卫/缩放切换的基线 */
+let baselineSize: WindowSize | null = null;
+
+/**
+ * 把窗口尺寸钉回基线（BUG-014 / BUG-009）。
+ *
+ * 除了反复拖拽让窗口变大，**系统缩放切换（如 100% → 150%）时 Electron 会把窗口
+ * 按 DPR 缩一次**（实测 320×340 → 214×227）。这里立即拉回，避免角色瞬移/闪烁，
+ * 也避免等 2 秒的定时守卫才恢复。
+ */
+export function normalizeWindowSize(win: BrowserWindow): void {
+  if (!baselineSize || win.isDestroyed() || !win.isVisible()) return;
+  const [width, height] = win.getSize();
+  if (!isSizeDrifted(width, height, baselineSize)) return;
+  console.warn(`[window] 尺寸异常 ${width}x${height}，校正为 ${baselineSize.width}x${baselineSize.height}`);
+  win.setSize(baselineSize.width, baselineSize.height);
+}
+
 export function startSizeGuard(win: BrowserWindow, isDragging: () => boolean): () => void {
   const [baseWidth, baseHeight] = win.getSize();
+  baselineSize = { width: baseWidth, height: baseHeight };
 
   const timer = setInterval(() => {
     if (win.isDestroyed() || !win.isVisible() || isDragging()) return;
-    const [width, height] = win.getSize();
-    if (Math.abs(width - baseWidth) <= 1 && Math.abs(height - baseHeight) <= 1) return;
-    console.warn(`[window] 尺寸异常 ${width}x${height}，校正为 ${baseWidth}x${baseHeight}`);
-    win.setSize(baseWidth, baseHeight);
+    normalizeWindowSize(win);
   }, 2000);
 
   return () => clearInterval(timer);
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max);
 }
