@@ -98,6 +98,8 @@ export interface Settings {
 
 /** preload 通过 contextBridge 暴露给渲染进程的 API */
 export interface PetApi {
+  /** P1-11：把当前可交互区域推给主进程（命中检测只用这一份） */
+  setInteractiveRegions(regions: import("./interactive-regions").InteractiveRegion[]): void;
   dragStart(point: Point): void;
   dragMove(point: Point): void;
   dragEnd(): void;

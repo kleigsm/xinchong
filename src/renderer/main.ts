@@ -1,4 +1,4 @@
-﻿import { PetView } from "./pet-view";
+import { PetView } from "./pet-view";
 import { PACKS } from "./pets";
 import { PetStateMachine } from "./state-machine";
 import { SpeechBubble } from "./bubble";
@@ -10,6 +10,7 @@ import { SpeechPlayer } from "./voice";
 import { playPetpet, stopPetpet } from "./petpet";
 import { playFx } from "./fx";
 import { DEFAULT_PERSONALITY, isPersonalityId } from "../shared/personalities";
+import { buildInteractiveRegions } from "../shared/interactive-regions";
 import type { Point, Settings } from "../shared/types";
 
 // 注意：不能叫 pet，否则和 preload 暴露的 window.pet 冲突（P0-1 踩过的坑）
@@ -556,6 +557,8 @@ window.addEventListener("beforeunload", () => {
   bubble.destroy();
 });
 
+// 初始交互区域（只有角色圆；输入条关着）
+pushInteractiveRegions();
 console.log("[renderer] ready");
 // 告诉主进程：监听器都已注册，可以派发事件了
 window.pet.ready();
@@ -572,10 +575,16 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 
+/** P1-11：把当前可交互区域推给主进程（命中检测只用这一份） */
+function pushInteractiveRegions(): void {
+  window.pet.setInteractiveRegions(buildInteractiveRegions({ chatInputOpen: !chatBox.hidden }));
+}
+
 /** 显示聊天输入条 */
 function openChatInput(): void {
   chatBox.hidden = false;
   chatInput.value = "";
+  pushInteractiveRegions();
 
   // 窗口刚拿到焦点时输入框可能还没就绪，补两次聚焦（第二次能治"第二次打不了字"）
   requestAnimationFrame(() => chatInput.focus());
@@ -589,6 +598,7 @@ function closeChatInput(): void {
   if (chatBox.hidden) return;
   chatBox.hidden = true;
   chatInput.blur();
+  pushInteractiveRegions();
   window.pet.chatInputClosed();
 }
 
