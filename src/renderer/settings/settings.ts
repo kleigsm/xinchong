@@ -1,9 +1,10 @@
-import type { Settings } from "../../shared/types";
+import type { QuickPanelApi, Settings } from "../../shared/types";
 import type { PetListItem, PersonalityInfo, SettingsApi, SystemInfo } from "../../shared/settings-api";
 import { SOUND_THEMES } from "../../shared/sound-themes";
 import type { PrivacyClearTarget } from "../../shared/privacy";
 import { formatBytes, networkStatus } from "../../shared/privacy";
 import { MAX_SOUND_DURATION_SEC } from "../../shared/sound-pack";
+import { escapeAction, nextNavIndex, shouldUseHighContrast, type NavKey } from "./keyboard";
 
 import shySheet from "../assets/pet-shy.png";
 import cheerfulSheet from "../assets/pet-cheerful.png";
@@ -12,20 +13,12 @@ import tsundereSheet from "../assets/pet-tsundere.png";
 declare global {
   interface Window {
     api: SettingsApi;
+    quickPanel: QuickPanelApi;
   }
 }
 
-type Page =
-  | "pets"
-  | "personality"
-  | "appearance"
-  | "sound"
-  | "behavior"
-  | "chat"
-  | "system"
-  | "privacy"
-  | "help"
-  | "about";
+/** 控制中心 6 个一级 tab（沉浸式布局 P1） */
+type Page = "pets" | "hall" | "sound" | "behavior" | "system" | "about";
 
 let settings: Settings;
 let pets: PetListItem[] = [];
@@ -185,6 +178,13 @@ async function refresh(): Promise<void> {
     window.api.listPets(),
     window.api.getPersonalities(),
   ]);
+  applyTheme();
+}
+
+/** 控制中心主题：把设置里的 theme 写到 <html data-theme>，CSS 只切变量 */
+function applyTheme(): void {
+  const theme = settings.theme === "light" || settings.theme === "dark" ? settings.theme : "system";
+  document.documentElement.dataset.theme = theme;
 }
 
 /* ---------------- 组件 ---------------- */
@@ -471,6 +471,24 @@ function pageAppearance(): string {
     <p class="page-sub">让它淡一点、快一点，或者换一圈喜欢的颜色。</p>
 
     ${card(
+      "界面主题",
+      "◐",
+      row(
+        "控制中心主题",
+        segmented(
+          "theme",
+          [
+            { label: "跟随系统", value: "system" },
+            { label: "浅色", value: "light" },
+            { label: "深色", value: "dark" },
+          ],
+          settings.theme ?? "system",
+        ),
+        "只影响控制中心 / 设置页，桌宠透明窗不变",
+      ),
+    )}
+
+    ${card(
       "显示",
       "◐",
       opacityRow +
@@ -499,6 +517,11 @@ function pageAppearance(): string {
           floating
             ? "关掉后其它窗口会盖住它；这是预期行为，随时可以再打开"
             : "「仅窗口内」模式下不生效：该模式本来就不置顶",
+        ) +
+        row(
+          "高对比度",
+          toggle("highContrast", settings.highContrast === true),
+          "加深文字与边框、突出选中项；系统里开了「更多对比度」时也会自动生效",
         ),
     )}
 
@@ -565,7 +588,11 @@ function pageAppearance(): string {
 
 async function pageSound(): Promise<string> {
   const percent = Math.round(settings.volume * 100);
+  const voicePercent = Math.round((settings.voiceVolume ?? 1) * 100);
   const userPacks = await window.api.soundPacks();
+
+  // P2-8：音频文件还没生成时不出声，这里把预期说清楚，免得用户以为开关坏了
+  const voiceHint = "语音素材还没生成：现在打开也不会出声，音频包放进程序后自动生效。";
 
   // 内置主题 + 用户导入的包，一起放进同一个选择器（P2-11）
   const themeOptions = [
@@ -618,6 +645,27 @@ async function pageSound(): Promise<string> {
            <span class="range-value" id="volume-value">${percent}%</span>
          </div>
        </div>`,
+    )}
+
+    ${card(
+      "台词发声",
+      "🗣",
+      row(
+        "念出台词",
+        toggle("voiceEnabled", settings.voiceEnabled !== false),
+        "气泡里的话同时放语音；静音或勿扰时不出声",
+      ) +
+        `<div class="row">
+           <div>
+             <div class="label">语音音量</div>
+             <div class="hint">和上面的音效音量互相独立</div>
+           </div>
+           <div class="control">
+             <input type="range" min="0" max="100" step="5" value="${voicePercent}" data-action="voice-volume" />
+             <span class="range-value" id="voice-volume-value">${voicePercent}%</span>
+           </div>
+         </div>` +
+        `<div class="note">${voiceHint}</div>`,
     )}
 
     ${card(
@@ -1070,6 +1118,16 @@ async function pageSystem(): Promise<string> {
     )}
 
     ${card(
+      "诊断",
+      "🩺",
+      row(
+        "导出诊断包",
+        `<button class="btn small" data-action="export-diagnostics">导出</button>`,
+        "打包版本、系统信息、设置（已脱敏）、运行日志、崩溃日志，压成一个 zip；发给我就能定位问题",
+      ) + `<div id="diagnostics-result" class="hint"></div>`,
+    )}
+
+    ${card(
       "危险操作",
       "!",
       row(
@@ -1109,30 +1167,135 @@ function pageAbout(): string {
     )}`;
 }
 
+/* ---------------- 沉浸式控制中心（P1） ---------------- */
+
+/** 我的形象：当前形象舞台 + 信息卡 + 底部 shelf（内置/导入），下面接角色管理与导入 */
+async function pageHome(): Promise<string> {
+  const chatCounts = chatCountMap(await window.api.chatHistory());
+  const currentKey = currentCharacterKey();
+  const currentName = settings.activePetId
+    ? (pets.find((p) => p.id === settings.activePetId)?.name ?? "自定义角色")
+    : (PERSONALITY_NAMES[settings.personality] ?? settings.personality);
+  const currentDesc = settings.activePetId
+    ? "我导入的角色"
+    : (PERSONALITY_DESC[settings.personality] ?? "");
+  const currentTurns = chatCounts.get(currentKey) ?? 0;
+
+  const shelfItems: Array<{ key: string; name: string; kind: string; active: boolean }> = [
+    ...personalities.map((p) => ({
+      key: `builtin:${p.id}`,
+      name: PERSONALITY_NAMES[p.id] ?? p.label,
+      kind: "内置",
+      active: !settings.activePetId && settings.personality === p.id,
+    })),
+    ...pets.map((pet) => ({
+      key: `custom:${pet.id}`,
+      name: pet.name,
+      kind: pet.kind === "l2" ? "单图" : "多帧",
+      active: settings.activePetId === pet.id,
+    })),
+  ];
+
+  const shelf = shelfItems
+    .map(
+      (item) => `
+      <button class="shelf-item ${item.active ? "active" : ""}"
+        data-action="${item.key.startsWith("builtin:") ? "use-builtin" : "use-pet"}"
+        data-id="${esc(item.key.replace(/^(builtin|custom):/, ""))}"
+        title="${esc(item.name)} · ${esc(item.kind)}">
+        <span class="shelf-art">${avatarHtml(item.key, 104)}</span>
+        <span class="shelf-name">${esc(item.name)}</span>
+        <span class="shelf-kind">${esc(item.kind)}</span>
+      </button>`,
+    )
+    .join("");
+
+  return `
+    <section class="hero">
+      <div class="hero-stage">
+        <div class="eyebrow">CURRENT COMPANION</div>
+        <div class="hero-pet">${avatarHtml(currentKey, 300)}</div>
+      </div>
+      <aside class="glass hero-info">
+        <div class="eyebrow">当前形象</div>
+        <h2 class="hero-name">${esc(currentName)}</h2>
+        <p class="hero-desc">${esc(currentDesc)}</p>
+        <div class="chips">
+          ${settings.activePetId ? `<span class="chip">自定义</span>` : `<span class="chip">内置</span>`}
+          <span class="chip">${currentTurns > 0 ? `${currentTurns} 条对话` : "还没聊过"}</span>
+          ${settings.muted ? `<span class="chip">静音</span>` : ""}
+          ${settings.dnd ? `<span class="chip">勿扰</span>` : ""}
+        </div>
+        <div class="hero-actions">
+          <button class="btn primary" data-action="pet-action" data-name="wave">招手</button>
+          <button class="btn" data-action="pet-action" data-name="pat">摸头</button>
+          <button class="btn" data-action="pet-action" data-name="hide">隐藏</button>
+        </div>
+      </aside>
+    </section>
+
+    <section class="shelf-wrap">
+      <div class="shelf-head">
+        <span>我的形象</span>
+        <span class="shelf-hint">← → 切换 · Enter 使用</span>
+      </div>
+      <div class="shelf" id="shelf" role="listbox" aria-label="我的形象">${shelf}</div>
+    </section>
+
+    ${await pagePets()}
+    ${await pagePersonality()}`;
+}
+
+/** 外观大厅：P1 只占位，策展/下载留给后续（任务书 P1 不接真实下载） */
+function pageHall(): string {
+  return `
+    <h2 class="page-title">外观大厅</h2>
+    <p class="page-sub">看看大家分享的桌宠形象——浏览、下载、换上新外貌。</p>
+    <div class="empty hall-empty">
+      <div class="hall-title">外观大厅正在布置中</div>
+      <div>第一期会先上「官方策展」：内置与精选形象的静态目录，
+      之后会支持用户上传与下载（P2-16 / P2-17）。</div>
+    </div>`;
+}
+
 /* ---------------- 渲染与事件 ---------------- */
 
 const renderers: Record<Page, () => string | Promise<string>> = {
-  pets: pagePets,
-  personality: pagePersonality,
-  appearance: pageAppearance,
+  pets: pageHome,
+  hall: pageHall,
   sound: pageSound,
-  behavior: pageBehavior,
-  chat: pageChat,
-  system: pageSystem,
-  privacy: pagePrivacy,
-  help: pageHelp,
-  about: pageAbout,
+  behavior: async () => `${pageBehavior()}${pageAppearance()}`,
+  system: async () => `${await pageSystem()}${await pageChat()}${await pagePrivacy()}`,
+  about: async () => `${pageAbout()}${pageHelp()}`,
 };
 
 async function render(page: Page): Promise<void> {
   currentPage = page;
   // P2-12 生命感：关掉「面板过渡」后本页不再做淡入，改完立刻生效（也顺手避免动画闪一下）
   document.body.classList.toggle("no-motion", settings.presencePanelMotion === false);
+  // P1-14 高对比度：手动开关或系统 prefers-contrast 都可能变，每次渲染重算
+  applyHighContrast();
   for (const btn of document.querySelectorAll<HTMLElement>("#nav .nav-item")) {
-    btn.classList.toggle("active", btn.dataset.page === page);
+    const active = btn.dataset.page === page;
+    btn.classList.toggle("active", active);
+    // 漫游 tabindex（P1-14）：Tab 只停在当前项，其余用 ↑↓ 走。
+    // 否则按 10 次 Tab 才能进正文，键盘用户会疯。
+    btn.setAttribute("tabindex", active ? "0" : "-1");
+    if (active) btn.setAttribute("aria-current", "page");
+    else btn.removeAttribute("aria-current");
   }
   content.innerHTML = await renderers[page]();
-  if (page === "appearance") requestAnimationFrame(drawGlowPetCanvas);
+  content.scrollTop = 0;
+  if (page === "behavior") requestAnimationFrame(drawGlowPetCanvas);
+  // 切页打一行：排查键盘导航/深链问题时有据可查（控制台会转发到主进程日志）
+  console.log(`[settings] page=${page}`);
+}
+
+/** P1-14：高对比度 = 手动开关 或 系统偏好，二者取或 */
+function applyHighContrast(): void {
+  const prefersMore = window.matchMedia?.("(prefers-contrast: more)").matches ?? false;
+  const on = shouldUseHighContrast(settings.highContrast, prefersMore);
+  document.body.classList.toggle("high-contrast", on);
 }
 
 async function reload(): Promise<void> {
@@ -1251,10 +1414,48 @@ function drawGlowPetCanvas(): void {
 }
 
 function bindEvents(): void {
+  // 自绘标题栏（无系统边框）：最小化 / 关闭（关闭走 hide，主进程已经这样处理）
+  document.getElementById("win-min")?.addEventListener("click", () => window.api.minimizeWindow());
+  document.getElementById("win-close")?.addEventListener("click", () => window.close());
+
   document.getElementById("nav")?.addEventListener("click", (event) => {
     const target = (event.target as HTMLElement).closest<HTMLElement>(".nav-item");
     if (!target?.dataset.page) return;
     void render(target.dataset.page as Page);
+  });
+
+  // P1-14 键盘可达：顶层 tab 用 ←/→（也兼容 ↑/↓）切页，Home/End 跳首尾
+  document.getElementById("nav")?.addEventListener("keydown", (event) => {
+    const key = event.key;
+    if (!["ArrowLeft", "ArrowRight", "ArrowDown", "ArrowUp", "Home", "End"].includes(key)) return;
+
+    const items = [...document.querySelectorAll<HTMLButtonElement>("#nav .nav-item")];
+    if (items.length === 0) return;
+
+    const current = items.indexOf(document.activeElement as HTMLButtonElement);
+    event.preventDefault();
+    const navKey: NavKey =
+      key === "ArrowRight" ? "ArrowDown" : key === "ArrowLeft" ? "ArrowUp" : (key as NavKey);
+    const next = nextNavIndex(current, items.length, navKey);
+    items[next].focus();
+    const page = items[next].dataset.page as Page | undefined;
+    if (page) void render(page);
+  });
+
+  // P1-14：Esc 关设置窗。焦点在输入框里时先退出输入（避免输入 Key 时误关）
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    if (escapeAction(document.activeElement?.tagName) === "blur") {
+      (document.activeElement as HTMLElement).blur();
+      return;
+    }
+    event.preventDefault();
+    window.close();
+  });
+
+  // 系统里切换「更多对比度」时，不用重启设置窗也能跟上
+  window.matchMedia?.("(prefers-contrast: more)").addEventListener?.("change", () => {
+    applyHighContrast();
   });
 
   content.addEventListener("click", (event) => {
@@ -1272,6 +1473,8 @@ function bindEvents(): void {
         el.setAttribute("aria-pressed", String(next));
         if (key === "glowFollow" || key === "glowEnabled" || key === "presencePanelMotion")
           void reload();
+        // P1-14：高对比度改完立刻整页重算类名（并让选中态跟着刷新）
+        if (key === "highContrast") void reload();
       });
     }
 
@@ -1281,6 +1484,7 @@ function bindEvents(): void {
       const value = raw !== "" && !Number.isNaN(Number(raw)) ? Number(raw) : raw;
       void window.api.patchSettings({ [key]: value }).then((s) => {
         settings = s;
+        if (key === "theme") applyTheme();
         for (const btn of el.parentElement?.querySelectorAll("button") ?? []) {
           btn.classList.toggle("active", btn === el);
         }
@@ -1311,6 +1515,11 @@ function bindEvents(): void {
         .join("")
         .toUpperCase()}`;
       setGlowColor(hex);
+    }
+
+    if (action === "pet-action") {
+      const name = el.dataset.name as "wave" | "pat" | "stretch" | "hide" | "chat" | undefined;
+      if (name) window.quickPanel.action(name);
     }
 
     if (action === "use-pet") {
@@ -1344,6 +1553,24 @@ function bindEvents(): void {
     if (action === "export-template") void window.api.exportTemplate();
     if (action === "open-userdata") void window.api.openUserData();
     if (action === "open-log") void window.api.openLogFolder();
+
+    if (action === "export-diagnostics") {
+      const box = document.getElementById("diagnostics-result");
+      if (box) {
+        box.textContent = "正在打包…";
+        box.style.color = "#8a8a90";
+      }
+      void window.api.exportDiagnostics().then((result) => {
+        if (!box) return;
+        if (!result) {
+          box.textContent = "已取消";
+          box.style.color = "#8a8a90";
+          return;
+        }
+        box.textContent = `已导出 ${result.entries.length} 个文件 → ${result.path}（${Math.round(result.bytes / 1024)} KB）`;
+        box.style.color = "#3f8f5f";
+      });
+    }
 
     if (action === "chat-save") {
       const input = document.getElementById("chat-key-input") as HTMLInputElement | null;
@@ -1401,7 +1628,7 @@ function bindEvents(): void {
         });
     }
 
-    if (action === "goto-privacy") void render("privacy");
+    if (action === "goto-privacy") void render("system");
 
     if (action === "privacy-clear") {
       void clearPrivacy((el.dataset.target ?? "all") as PrivacyClearTarget);
@@ -1417,6 +1644,26 @@ function bindEvents(): void {
     }
   });
 
+  content.addEventListener("keydown", (event) => {
+    const el = (event.target as HTMLElement).closest<HTMLElement>(".shelf-item");
+    if (!el) return;
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+
+    const items = [...document.querySelectorAll<HTMLButtonElement>("#shelf .shelf-item")];
+    const index = items.indexOf(el as HTMLButtonElement);
+    if (index < 0) return;
+    event.preventDefault();
+    const next =
+      event.key === "ArrowLeft"
+        ? (index - 1 + items.length) % items.length
+        : event.key === "ArrowRight"
+          ? (index + 1) % items.length
+          : event.key === "Home"
+            ? 0
+            : items.length - 1;
+    items[next].focus();
+  });
+
   content.addEventListener("input", (event) => {
     const el = event.target as HTMLInputElement;
 
@@ -1425,6 +1672,15 @@ function bindEvents(): void {
       const label = document.getElementById("volume-value");
       if (label) label.textContent = `${percent}%`;
       void window.api.patchSettings({ volume: percent / 100 });
+      return;
+    }
+
+    // P2-8：语音音量独立于音效音量
+    if (el.dataset.action === "voice-volume") {
+      const percent = Number(el.value);
+      const label = document.getElementById("voice-volume-value");
+      if (label) label.textContent = `${percent}%`;
+      void window.api.patchSettings({ voiceVolume: percent / 100 });
       return;
     }
 

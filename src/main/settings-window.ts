@@ -25,12 +25,13 @@ export function openSettingsWindow(): BrowserWindow {
   }
 
   const win = new BrowserWindow({
-    width: 760,
-    height: 580,
-    minWidth: 680,
-    minHeight: 480,
-    title: "芯宠 · 设置",
-    backgroundColor: "#faf7f5",
+    width: 1040,
+    height: 700,
+    minWidth: 900,
+    minHeight: 620,
+    title: "芯宠 · 控制中心",
+    backgroundColor: "#0d0c11",
+    frame: false,
     show: false,
     autoHideMenuBar: true,
     webPreferences: {
@@ -52,6 +53,14 @@ export function openSettingsWindow(): BrowserWindow {
   win.webContents.on("did-finish-load", () => {
     console.log("[settings] did-finish-load");
     if (!win.isVisible()) win.show();
+  });
+
+  // 设置页的 console 也要转发到主进程：否则页面里报错完全看不见（P0-1 的老坑），
+  // 键盘导航这类行为也没法从日志里验证（P1-14）
+  win.webContents.on("console-message", (event, _level, message) => {
+    const text =
+      typeof message === "string" ? message : (event as unknown as { message: string }).message;
+    console.log(`[renderer] ${text}`);
   });
 
   // 关掉只是隐藏，不销毁（下次打开秒开）

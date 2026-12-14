@@ -842,3 +842,505 @@ body.no-motion .content > .card,
 body.no-motion .content > .about-card {
   animation: none;
 }
+
+/* ============================================================
+   P1-14 可访问性
+   ============================================================ */
+
+/*
+ * 统一焦点环：只在键盘操作时出现（:focus-visible），鼠标点不闪。
+ * 用 outline 而不是 box-shadow，这样不会被元素的 border-radius 裁掉。
+ */
+:where(button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* 导航项本身是圆角块，环贴近一点更好看 */
+.nav-item:focus-visible {
+  outline-offset: -2px;
+}
+
+/* 输入框原来把 outline 关掉了，这里给键盘用户补回来 */
+.glow-hex:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/*
+ * 高对比度：手动开关（body.high-contrast）与系统 prefers-contrast 共用一个类，
+ * JS 负责把两者合并成类名（见 settings.ts 的 applyHighContrast）。
+ */
+body.high-contrast {
+  --bg: #f2f2f4;
+  --card: #ffffff;
+  --card-2: #e9e9ee;
+  --text: #000000;
+  --muted: #4a4a52;
+  --line: #b9b9c2;
+  --shadow: 0 0 0 1px #b9b9c2, 0 2px 6px rgba(0, 0, 0, 0.12);
+}
+
+/* 选中态：不只靠底色，再加一条左边框，色觉差异用户也能分辨 */
+body.high-contrast .nav-item.active {
+  box-shadow: none;
+  border-left: 3px solid var(--accent);
+  padding-left: 11px;
+  background: var(--accent-soft);
+}
+
+body.high-contrast .nav-item:focus-visible {
+  outline-width: 3px;
+}
+
+/* 控件边界更明显：开关、分段按钮、卡片描边 */
+body.high-contrast .switch {
+  box-shadow: 0 0 0 1.5px #6b6b74;
+}
+
+body.high-contrast .card,
+body.high-contrast .about-card {
+  border: 1px solid var(--line);
+}
+
+body.high-contrast .segmented button.active {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
+}
+
+body.high-contrast .hint {
+  color: #3a3a42;
+}
+
+/* ============================================================
+   沉浸式控制中心（P1）：主题 token / 顶栏 / 舞台 / shelf
+   设计依据：docs/design/immersive-layout.md
+   ============================================================ */
+
+/* 浅色 · 黎明纸感（默认；深色由 :root[data-theme="dark"] 或系统偏好切） */
+:root {
+  --bg: #f3ece2;
+  --card: rgba(255, 255, 255, 0.62);
+  --card-2: rgba(255, 255, 255, 0.45);
+  --accent: #e8663c;
+  --accent-soft: rgba(232, 102, 60, 0.12);
+  --text: #2a211c;
+  --muted: #8a7b6e;
+  --line: rgba(42, 33, 28, 0.14);
+  --shadow: 0 10px 30px rgba(60, 40, 20, 0.08);
+  --btn-bg: rgba(255, 255, 255, 0.75);
+  --btn-text: #4a3c33;
+  --btn-hover: rgba(255, 255, 255, 0.95);
+  --seg-bg: rgba(255, 255, 255, 0.5);
+  --seg-btn: #6a5b50;
+  --seg-active: #ffffff;
+  --track: #d9cfc3;
+  --knob: #ffffff;
+  --note-bg: rgba(255, 255, 255, 0.5);
+  --note-text: #6a5b50;
+  --input-bg: #ffffff;
+  --badge-bg: rgba(255, 255, 255, 0.85);
+  --badge-text: #8a7b6e;
+  --topbar-bg: rgba(255, 255, 255, 0.55);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d0c11;
+    --card: rgba(24, 22, 28, 0.55);
+    --card-2: rgba(255, 255, 255, 0.06);
+    --accent: #ffb27a;
+    --accent-soft: rgba(255, 178, 122, 0.14);
+    --text: #f6efe7;
+    --muted: #a49b91;
+    --line: rgba(255, 255, 255, 0.12);
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    --btn-bg: rgba(255, 255, 255, 0.08);
+    --btn-text: #f6efe7;
+    --btn-hover: rgba(255, 255, 255, 0.16);
+    --seg-bg: rgba(255, 255, 255, 0.08);
+    --seg-btn: #c9c0b6;
+    --seg-active: rgba(255, 255, 255, 0.16);
+    --track: rgba(255, 255, 255, 0.18);
+    --knob: #f6efe7;
+    --note-bg: rgba(255, 255, 255, 0.06);
+    --note-text: #c9c0b6;
+    --input-bg: rgba(255, 255, 255, 0.08);
+    --badge-bg: rgba(0, 0, 0, 0.35);
+    --badge-text: #c9c0b6;
+    --topbar-bg: rgba(18, 16, 22, 0.65);
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #0d0c11;
+  --card: rgba(24, 22, 28, 0.55);
+  --card-2: rgba(255, 255, 255, 0.06);
+  --accent: #ffb27a;
+  --accent-soft: rgba(255, 178, 122, 0.14);
+  --text: #f6efe7;
+  --muted: #a49b91;
+  --line: rgba(255, 255, 255, 0.12);
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --btn-bg: rgba(255, 255, 255, 0.08);
+  --btn-text: #f6efe7;
+  --btn-hover: rgba(255, 255, 255, 0.16);
+  --seg-bg: rgba(255, 255, 255, 0.08);
+  --seg-btn: #c9c0b6;
+  --seg-active: rgba(255, 255, 255, 0.16);
+  --track: rgba(255, 255, 255, 0.18);
+  --knob: #f6efe7;
+  --note-bg: rgba(255, 255, 255, 0.06);
+  --note-text: #c9c0b6;
+  --input-bg: rgba(255, 255, 255, 0.08);
+  --badge-bg: rgba(0, 0, 0, 0.35);
+  --badge-text: #c9c0b6;
+  --topbar-bg: rgba(18, 16, 22, 0.65);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+/* 硬编码颜色的元素改用 token，保证深色下也能看 */
+button.btn {
+  background: var(--btn-bg);
+  color: var(--btn-text);
+}
+button.btn:hover {
+  background: var(--btn-hover);
+}
+.segmented {
+  background: var(--seg-bg);
+}
+.segmented button {
+  color: var(--seg-btn);
+}
+.segmented button.active {
+  background: var(--seg-active);
+}
+.switch {
+  background: var(--track);
+}
+.switch::after {
+  background: var(--knob);
+}
+.note {
+  background: var(--note-bg);
+  color: var(--note-text);
+}
+.glow-hex,
+.glow-picker {
+  background: var(--input-bg);
+}
+.pet-card .badge {
+  background: var(--badge-bg);
+  color: var(--badge-text);
+}
+.kv,
+.pcol ul,
+.promise-list,
+.pcol-title {
+  color: var(--muted);
+}
+
+/* 顶栏：没有左侧栏，6 个 tab 横排 */
+body {
+  flex-direction: column;
+}
+
+.topbar {
+  height: 58px;
+  flex: 0 0 58px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 0 12px 0 18px;
+  background: var(--topbar-bg);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  -webkit-app-region: drag;
+}
+
+.topbar button {
+  -webkit-app-region: no-drag;
+}
+
+.topbar .brand {
+  padding: 0;
+}
+
+.tabs,
+#nav {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 2px;
+  height: 100%;
+}
+
+.tabs .nav-item {
+  position: relative;
+  height: 100%;
+  padding: 0 15px;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.tabs .nav-item:hover {
+  background: transparent;
+  color: var(--text);
+}
+
+.tabs .nav-item.active {
+  background: transparent;
+  color: var(--text);
+  box-shadow: none;
+  font-weight: 600;
+}
+
+.tabs .nav-item.active::after {
+  content: "";
+  position: absolute;
+  left: 13px;
+  right: 13px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.topbar-spacer {
+  flex: 1;
+}
+
+.nav-foot {
+  margin: 0;
+  padding: 0 6px;
+  color: var(--muted);
+}
+
+.win-btn {
+  width: 34px;
+  height: 30px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.win-btn:hover {
+  background: var(--card-2);
+  color: var(--text);
+}
+
+.win-btn.close:hover {
+  background: #e23b3b;
+  color: #fff;
+}
+
+.content {
+  padding: 22px 30px 40px;
+}
+
+/* 玻璃面板 */
+.glass,
+.card,
+.about-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+}
+
+/* 舞台 + 信息卡 */
+.hero {
+  display: grid;
+  grid-template-columns: 1fr 316px;
+  gap: 24px;
+  align-items: stretch;
+  min-height: 330px;
+}
+
+.hero-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 24px;
+  background: radial-gradient(circle at 50% 60%, var(--accent-soft), transparent 62%);
+  overflow: hidden;
+}
+
+.hero-stage .eyebrow {
+  position: absolute;
+  top: 16px;
+  left: 20px;
+}
+
+.hero-pet {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.eyebrow {
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.hero-info {
+  border-radius: 22px;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hero-name {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 650;
+}
+
+.hero-desc {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  font-size: 11px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--card-2);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+
+.hero-actions {
+  margin-top: auto;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hero-stage .avatar,
+.shelf-item .avatar {
+  background-color: transparent;
+}
+
+/* 底部 shelf */
+.shelf-wrap {
+  margin: 18px 0 26px;
+}
+
+.shelf-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.shelf-hint {
+  font-size: 11px;
+}
+
+.shelf {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 16px 2px 10px;
+  scrollbar-width: none;
+}
+
+.shelf::-webkit-scrollbar {
+  display: none;
+}
+
+.shelf-item {
+  flex: 0 0 auto;
+  width: 132px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 8px 8px;
+  border-radius: 16px;
+  border: 1px solid transparent;
+  background: var(--card-2);
+  color: var(--text);
+  cursor: pointer;
+  transition:
+    transform 140ms ease,
+    border-color 140ms ease,
+    background 140ms ease;
+}
+
+.shelf-item.active {
+  transform: translateY(-8px);
+  border-color: var(--accent);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.12);
+  background: var(--card);
+}
+
+.shelf-item:hover {
+  border-color: var(--line);
+}
+
+.shelf-art {
+  display: flex;
+}
+
+.shelf-name {
+  font-size: 12px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shelf-kind {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+/* 外观大厅占位 */
+.hall-empty {
+  padding: 60px 30px;
+  line-height: 1.9;
+}
+
+.hall-title {
+  font-size: 17px;
+  font-weight: 600;
+  margin-bottom: 8px;
+  color: var(--text);
+}
+
+@media (max-width: 960px) {
+  .hero {
+    grid-template-columns: 1fr 280px;
+    gap: 16px;
+  }
+
+  .hero-name {
+    font-size: 26px;
+  }
+}

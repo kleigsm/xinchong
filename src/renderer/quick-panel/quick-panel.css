@@ -228,3 +228,39 @@ body {
   cursor: pointer;
 }
 .ghost:hover { color: var(--text); }
+
+/* ============================================================
+   P1-14 可访问性（只作用于快捷面板，桌宠透明窗不做）
+   ============================================================ */
+
+:where(button, input, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.tile:focus-visible,
+.talk:focus-visible {
+  outline-offset: -2px;
+}
+
+/* 高对比度：与设置窗同一套类名，JS 打开面板时按设置加上 */
+body.high-contrast {
+  --text: #000000;
+  --muted: #45454d;
+  --line: #a9a9b3;
+  --card: #ffffff;
+}
+
+body.high-contrast .panel {
+  border: 1.5px solid #8f8f99;
+}
+
+body.high-contrast .seg button.active {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
+}
+
+body.high-contrast .status,
+body.high-contrast .label {
+  color: #3a3a42;
+}

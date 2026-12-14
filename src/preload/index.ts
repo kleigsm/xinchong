@@ -9,8 +9,12 @@ import type { PrivacyClearTarget } from "../shared/privacy";
  * 否则会 SyntaxError 导致整个脚本不执行（P0-1 踩过的坑）。
  */
 
+import type { InteractiveRegion } from "../shared/interactive-regions";
+
 /** 桌宠窗口用：轻量、点对点 */
 const api: PetApi = {
+  setInteractiveRegions: (regions: InteractiveRegion[]) =>
+    ipcRenderer.send("interactive-regions", regions),
   dragStart: (point: Point) => ipcRenderer.send("drag-start", point),
   dragMove: (point: Point) => ipcRenderer.send("drag-move", point),
   dragEnd: () => ipcRenderer.send("drag-end"),
@@ -70,6 +74,7 @@ const api: PetApi = {
 
 /** 设置窗口用：请求-响应 */
 const settingsApi = {
+  minimizeWindow: () => ipcRenderer.send("window:minimize"),
   getSettings: () => ipcRenderer.invoke("api:settings:get"),
   patchSettings: (patch: Partial<Settings>) => ipcRenderer.invoke("api:settings:patch", patch),
   listPets: () => ipcRenderer.invoke("api:pets:list"),
@@ -101,6 +106,7 @@ const settingsApi = {
   getSystemInfo: () => ipcRenderer.invoke("api:system:info"),
   openUserData: () => ipcRenderer.invoke("api:system:openUserData"),
   openLogFolder: () => ipcRenderer.invoke("api:system:openLogFolder"),
+  exportDiagnostics: () => ipcRenderer.invoke("api:diagnostics:export"),
   resetSettings: () => ipcRenderer.invoke("api:system:resetSettings"),
   confirm: (message: string, detail: string) =>
     ipcRenderer.invoke("api:system:confirm", message, detail),

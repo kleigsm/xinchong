@@ -15,6 +15,7 @@ import { characterKeyOf } from "../shared/chat-archive";
 import { applyDisplayMode } from "./window";
 import { setLogWriteEnabled } from "./logging";
 import { clearPrivacyData, collectPrivacyReport } from "./privacy";
+import { exportDiagnosticBundle } from "./diagnostic-bundle";
 import type { PrivacyClearTarget } from "../shared/privacy";
 import {
   cancelSoundPack,
@@ -217,6 +218,11 @@ export function registerSettingsApi(getWindow: () => BrowserWindow | null): void
   ipcMain.handle("api:system:openLogFolder", async () => {
     const path = join(app.getPath("userData"), "main.log");
     await shell.showItemInFolder(path);
+  });
+
+  // P2-15：导出诊断包（脱敏后的 zip），用户取消返回 null
+  ipcMain.handle("api:diagnostics:export", async () => {
+    return exportDiagnosticBundle(getWindow());
   });
 
   ipcMain.handle("api:system:confirm", async (_event, message: string, detail: string) => {

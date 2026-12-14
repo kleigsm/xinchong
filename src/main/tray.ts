@@ -84,24 +84,10 @@ export function buildMenu(win: BrowserWindow): Menu {
   }
 
   return Menu.buildFromTemplate([
+    // ── 常用 ──（P1-11：三组 + 图标，见 docs/design/ui-spec.md 第六节）
+    { label: "常用", enabled: false },
     {
-      label: "显示 / 隐藏",
-      click: () => toggleWindow(win),
-    },
-    {
-      // BUG-014 的兜底出口：万一桌宠被拖到看不见的地方 / 状态卡住，
-      // 用户还能从这里把它叫回来，不用重启
-      label: "把桌宠叫回屏幕",
-      click: () => {
-        if (!win.isVisible()) win.show();
-        clampToVisibleArea(win);
-        applyDisplayMode(win);
-        if (win.isAlwaysOnTop()) win.moveTop();
-      },
-    },
-    { type: "separator" },
-    {
-      label: "说句话…",
+      label: "💬 说句话…",
       click: () => {
         if (!loadChatKey()) {
           void dialog.showMessageBox(win, {
@@ -118,11 +104,7 @@ export function buildMenu(win: BrowserWindow): Menu {
       },
     },
     {
-      label: "我的角色",
-      submenu: petItems,
-    },
-    {
-      label: "性格",
+      label: "🎭 换性格",
       submenu: PERSONALITIES.map((personality) => ({
         label: personality.label,
         type: "radio" as const,
@@ -136,7 +118,11 @@ export function buildMenu(win: BrowserWindow): Menu {
       })),
     },
     {
-      label: "动作",
+      label: "🧸 我的角色",
+      submenu: petItems,
+    },
+    {
+      label: "✋ 动作",
       submenu: [
         { label: "招手", click: () => win.webContents.send("play-action", "wave") },
         { label: "伸懒腰", click: () => win.webContents.send("play-action", "stretch") },
@@ -144,8 +130,11 @@ export function buildMenu(win: BrowserWindow): Menu {
         { label: "生气", click: () => win.webContents.send("play-action", "angry") },
       ],
     },
+    { type: "separator" },
+    // ── 安静 ──
+    { label: "安静", enabled: false },
     {
-      label: "静音",
+      label: "🔕 静音",
       type: "checkbox",
       checked: settings.muted,
       click: (item) => {
@@ -155,7 +144,7 @@ export function buildMenu(win: BrowserWindow): Menu {
       },
     },
     {
-      label: "勿扰模式",
+      label: "🌙 勿扰模式",
       type: "checkbox",
       checked: settings.dnd,
       click: (item) => {
@@ -165,7 +154,7 @@ export function buildMenu(win: BrowserWindow): Menu {
       },
     },
     {
-      label: "音量",
+      label: "🔊 音量",
       submenu: [0, 0.25, 0.5, 0.75, 1].map((level) => ({
         label: `${Math.round(level * 100)}%`,
         type: "radio" as const,
@@ -177,8 +166,26 @@ export function buildMenu(win: BrowserWindow): Menu {
         },
       })),
     },
+    { type: "separator" },
+    // ── 系统 ──
+    { label: "系统", enabled: false },
     {
-      label: "开机自启",
+      label: "🖥 显示 / 隐藏",
+      click: () => toggleWindow(win),
+    },
+    {
+      // BUG-014 的兜底出口：万一桌宠被拖到看不见的地方 / 状态卡住，
+      // 用户还能从这里把它叫回来，不用重启
+      label: "🧭 把桌宠叫回屏幕",
+      click: () => {
+        if (!win.isVisible()) win.show();
+        clampToVisibleArea(win);
+        applyDisplayMode(win);
+        if (win.isAlwaysOnTop()) win.moveTop();
+      },
+    },
+    {
+      label: "⚡ 开机自启",
       type: "checkbox",
       checked: settings.autoStart,
       click: (item) => {
@@ -187,23 +194,21 @@ export function buildMenu(win: BrowserWindow): Menu {
         notifySettings(win);
       },
     },
-    { type: "separator" },
     {
-      label: "性能信息",
+      label: "📊 性能信息",
       click: () => {
         void showPerfDialog();
       },
     },
-    { type: "separator" },
     {
-      label: "设置…",
+      label: "⚙ 设置…",
       click: () => {
         openSettingsWindow();
       },
     },
     { type: "separator" },
     {
-      label: "退出芯宠",
+      label: "👋 退出芯宠",
       click: () => {
         tray?.destroy();
         tray = null;

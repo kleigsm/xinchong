@@ -1,8 +1,13 @@
-import { app, dialog, ipcMain } from "electron";
+import { app, BrowserWindow, dialog, ipcMain } from "electron";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { initAutoStart } from "./autostart";
+import { buildDiagnosticEntries } from "./diagnostic-bundle";
+import { createZip } from "./zip";
 import { registerSettingsApi } from "./api";
 import { destroyQuickPanel, registerQuickPanel } from "./quick-panel";
 import { flushChats } from "./chat-store";
+import { installCrashLogging } from "./crash-log";
 import { closeChatInput, openChatInput } from "./chat-input";
 import { exportTemplate } from "./template";
 import { importFromPath } from "./import-flow";
@@ -14,7 +19,9 @@ import { describeDisplays, watchDisplays } from "./display";
 import { isClickThroughEnabled, normalizeDisplayMode } from "./display-mode";
 import { startHitTesting } from "./hit-test";
 import { isDragging, registerIpc } from "./ipc";
+import { registerInteractiveRegionIpc } from "./interactive-regions";
 import { startPerfSampling } from "./perf";
+import { captureVisualBaselines } from "./shot-capture";
 import { createTray, destroyTray, notifySettings } from "./tray";
 import { createMainWindow, startSizeGuard } from "./window";
 
@@ -40,6 +47,9 @@ function ensureAsciiInstallPath(): void {
 
 ensureAsciiInstallPath();
 
+// 崩溃钩子要在最早期装上：启动期的异常同样要进 crashes.log（P2-15）
+installCrashLogging();
+
 // 日志落盘与「是否记录日志」开关都在 logging.ts（P1-13 起隐私页可控）
 setupLogging();
 
@@ -51,12 +61,23 @@ let stopPerfSampling: (() => void) | null = null;
 let stopSizeGuard: (() => void) | null = null;
 
 app.whenReady().then(() => {
-  // 设置读出来之后再决定要不要写日志文件（隐私页可关）
+  // 设置读出来之后再决定要不要写日志文件（隐私页可关）。
+  // 先静音再读：getSettings() 自己会打一行 `[store] loaded <userData 路径>`，
+  // 那行含用户名/路径，用户关掉日志后不该落盘（2026-12-09 验证时发现的泄漏）。
+  setLogWriteEnabled(false);
   setLogWriteEnabled(getSettings().privacyLogs !== false);
 
   console.log(`[app] ready in ${Date.now() - T0}ms`);
 
   initAutoStart();
+
+  // 控制中心自绘标题栏：最小化（关闭由渲染层 window.close() 触发，主进程会拦截成隐藏）
+  ipcMain.on("window:minimize", (event) => {
+    BrowserWindow.fromWebContents(event.sender)?.minimize();
+  });
+
+  // P1-11：先挂上交互区域监听再建窗口，避免渲染层第一次推送丢失
+  registerInteractiveRegionIpc();
 
   const win = createMainWindow();
   registerIpc(win);
@@ -121,6 +142,32 @@ app.whenReady().then(() => {
     // 开发期：直接验证素材包导出
     if (process.env.XINCHONG_EXPORT_TEMPLATE === "1") {
       void exportTemplate(win);
+    }
+
+    // 开发期：自检崩溃钩子（验证 crashes.log 真的会写、且进程不被打死）
+    if (process.env.XINCHONG_CRASH_TEST === "1") {
+      setTimeout(() => {
+        void Promise.reject(new Error("P2-15 unhandledRejection 自检"));
+      }, 800);
+      setTimeout(() => {
+        throw new Error("P2-15 uncaughtException 自检");
+      }, 1600);
+    }
+
+    // 开发期：自动生成 T4 视觉基线截图（docs/testing/shots/）
+    if (process.env.XINCHONG_CAPTURE_BASELINES === "1") {
+      void captureVisualBaselines();
+    }
+
+    // 开发期：不走保存对话框，直接把诊断包写到 userData，方便自动化验证（P2-15）
+    if (process.env.XINCHONG_DIAG_TEST === "1") {
+      // 延后一点：如果同时开着崩溃自检，要等 crashes.log 写出来再打包
+      setTimeout(() => {
+        const target = join(app.getPath("userData"), "diagnostics-test.zip");
+        const entries = buildDiagnosticEntries();
+        writeFileSync(target, createZip(entries));
+        console.log(`[diagnostics] 测试包已写入 ${target}（${entries.length} 个文件）`);
+      }, 3000);
     }
 
     // 开发期：直接打开设置窗口，省得点托盘

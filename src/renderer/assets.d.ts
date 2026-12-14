@@ -30,3 +30,19 @@ declare module "*.css" {
   const content: string;
   export default content;
 }
+
+/**
+ * Vite 的 `import.meta.glob`（P2-8 台词发声用它一次性收集音频文件）。
+ * 项目没装 vite/client 类型，手写一个最小声明即可。
+ */
+interface ImportMeta {
+  glob<T = unknown>(
+    pattern: string | string[],
+    options?: {
+      eager?: boolean;
+      import?: string;
+      query?: string;
+      exhaustive?: boolean;
+    },
+  ): Record<string, T>;
+}

@@ -49,6 +49,13 @@ const DEFAULTS: Settings = {
   presenceLanding: true,
   presenceShadow: true,
   presencePanelMotion: true,
+  // P1-14 高对比度：默认关；系统开了 prefers-contrast: more 时会自动生效
+  highContrast: false,
+  // 控制中心主题：默认跟随系统
+  theme: "system",
+  // P2-8 台词发声：默认开（没生成音频时本来就是静默，不会有副作用）
+  voiceEnabled: true,
+  voiceVolume: 1,
 };
 
 let cache: Settings | null = null;
@@ -83,6 +90,7 @@ export function getSettings(): Settings {
       ...parsed,
       volume: readVolume(parsed.volume),
       displayMode: normalizeDisplayMode(parsed.displayMode),
+      theme: parsed.theme === "light" || parsed.theme === "dark" ? parsed.theme : "system",
     };
     console.log(`[store] loaded ${settingsPath()}`);
   } catch (error) {

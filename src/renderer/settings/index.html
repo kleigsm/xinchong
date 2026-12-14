@@ -6,29 +6,28 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; img-src 'self' data:; media-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'"
     />
-    <title>芯宠 · 设置</title>
+    <title>芯宠 · 控制中心</title>
     <link rel="stylesheet" href="./settings.css" />
   </head>
   <body>
-    <aside class="nav">
+    <header class="topbar">
       <div class="brand">
         <span class="logo">芯</span>
         <span class="brand-text">芯宠</span>
       </div>
-      <nav id="nav">
-        <button class="nav-item active" data-page="pets">角色</button>
-        <button class="nav-item" data-page="personality">性格</button>
-        <button class="nav-item" data-page="appearance">外观</button>
+      <nav id="nav" class="tabs" aria-label="控制中心导航">
+        <button class="nav-item active" data-page="pets">我的形象</button>
+        <button class="nav-item" data-page="hall">外观大厅</button>
         <button class="nav-item" data-page="sound">声音</button>
         <button class="nav-item" data-page="behavior">行为</button>
-        <button class="nav-item" data-page="chat">聊天</button>
         <button class="nav-item" data-page="system">系统</button>
-        <button class="nav-item" data-page="privacy">隐私</button>
-        <button class="nav-item" data-page="help">怎么玩</button>
         <button class="nav-item" data-page="about">关于</button>
       </nav>
-      <div class="nav-foot">v<span id="nav-version">—</span></div>
-    </aside>
+      <div class="topbar-spacer"></div>
+      <span class="nav-foot">v<span id="nav-version">—</span></span>
+      <button class="win-btn" id="win-min" aria-label="最小化" title="最小化">—</button>
+      <button class="win-btn close" id="win-close" aria-label="关闭" title="关闭">✕</button>
+    </header>
 
     <main id="content" class="content"></main>
 

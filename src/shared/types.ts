@@ -85,10 +85,23 @@ export interface Settings {
   presenceShadow: boolean;
   /** 面板过渡：设置页标题/卡片依次淡入 */
   presencePanelMotion: boolean;
+  /**
+   * 高对比度（P1-14）：手动开关。系统 `prefers-contrast: more` 打开时也会自动生效，
+   * 两者取"或"。只作用于设置面板与快捷面板，桌宠透明窗不变。
+   */
+  highContrast: boolean;
+  /** 控制中心主题：跟随系统 / 浅色 / 深色（沉浸式控制中心 P1） */
+  theme: "system" | "light" | "dark";
+  /** P2-8 台词发声：是否让桌宠把台词念出来（缺音频时本来就不出声） */
+  voiceEnabled: boolean;
+  /** P2-8 语音音量 0–1，和音效音量互相独立 */
+  voiceVolume: number;
 }
 
 /** preload 通过 contextBridge 暴露给渲染进程的 API */
 export interface PetApi {
+  /** P1-11：把当前可交互区域推给主进程（命中检测只用这一份） */
+  setInteractiveRegions(regions: import("./interactive-regions").InteractiveRegion[]): void;
   dragStart(point: Point): void;
   dragMove(point: Point): void;
   dragEnd(): void;

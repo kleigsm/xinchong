@@ -43,8 +43,32 @@ win:
     - target: zip
       arch:
         - x64
+    # P3-6：安装包。注意 productName 是 ASCII（XinChong），
+    # 否则默认安装目录会带中文，Electron 在非 ASCII 路径下会静默崩溃（D-404）
+    - target: nsis
+      arch:
+        - x64
   icon: build/icon.png
   artifactName: xinchong-win-x64-${version}.${ext}
+
+nsis:
+  # 有向导：用户能选安装目录，也看得懂装在哪
+  oneClick: false
+  # 装到当前用户目录（%LOCALAPPDATA%\Programs\XinChong），不需要管理员权限
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  # 桌面快捷方式 + 开始菜单 + 卸载项（卸载项由 NSIS 自动写入注册表）
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: 芯宠
+  uninstallDisplayName: 芯宠
+  # 安装界面中文
+  installerLanguages:
+    - zh_CN
+  language: "2052"
+  # 卸载时保留用户数据（角色、设置），不删 %APPDATA%
+  deleteAppDataOnUninstall: false
+  artifactName: XinChong-Setup-${version}.${ext}
 
 # 兼容性：Windows 10 1903+
 # （electron-builder 默认就支持，这里显式标注便于以后查）
