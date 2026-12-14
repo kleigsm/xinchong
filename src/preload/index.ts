@@ -9,8 +9,12 @@ import type { PrivacyClearTarget } from "../shared/privacy";
  * 否则会 SyntaxError 导致整个脚本不执行（P0-1 踩过的坑）。
  */
 
+import type { InteractiveRegion } from "../shared/interactive-regions";
+
 /** 桌宠窗口用：轻量、点对点 */
 const api: PetApi = {
+  setInteractiveRegions: (regions: InteractiveRegion[]) =>
+    ipcRenderer.send("interactive-regions", regions),
   dragStart: (point: Point) => ipcRenderer.send("drag-start", point),
   dragMove: (point: Point) => ipcRenderer.send("drag-move", point),
   dragEnd: () => ipcRenderer.send("drag-end"),

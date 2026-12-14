@@ -19,6 +19,7 @@ import { describeDisplays, watchDisplays } from "./display";
 import { isClickThroughEnabled, normalizeDisplayMode } from "./display-mode";
 import { startHitTesting } from "./hit-test";
 import { isDragging, registerIpc } from "./ipc";
+import { registerInteractiveRegionIpc } from "./interactive-regions";
 import { startPerfSampling } from "./perf";
 import { captureVisualBaselines } from "./shot-capture";
 import { createTray, destroyTray, notifySettings } from "./tray";
@@ -74,6 +75,9 @@ app.whenReady().then(() => {
   ipcMain.on("window:minimize", (event) => {
     BrowserWindow.fromWebContents(event.sender)?.minimize();
   });
+
+  // P1-11：先挂上交互区域监听再建窗口，避免渲染层第一次推送丢失
+  registerInteractiveRegionIpc();
 
   const win = createMainWindow();
   registerIpc(win);
