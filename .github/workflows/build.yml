@@ -32,6 +32,11 @@ jobs:
       - name: 安装依赖
         run: pnpm install --frozen-lockfile
 
+      # pnpm 的 postinstall 在 CI 上没有把 Electron 二进制拉下来，electron-builder 的
+      # electronDist 指向 node_modules/electron/dist，缺了会直接报错；显式补一次。
+      - name: 确保 Electron 二进制
+        run: node node_modules/electron/install.js
+
       - name: 类型检查
         run: pnpm typecheck
 
@@ -44,7 +49,7 @@ jobs:
       - name: 打包 Windows（zip + 安装包）
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
-        run: pnpm exec electron-builder --win zip nsis --x64
+        run: pnpm exec electron-builder --win zip nsis --x64 --publish never
 
       - name: 上传产物
         uses: actions/upload-artifact@v4
