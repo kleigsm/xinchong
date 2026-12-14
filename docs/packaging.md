@@ -1,4 +1,4 @@
-﻿# 打包与发布
+# 打包与发布
 
 > 给要出安装包的人：一条命令出 zip，以及**打包后才会遇到**的坑。
 
@@ -222,3 +222,29 @@ $env:CSC_IDENTITY_AUTO_DISCOVERY = "false"
 | 安装后能启动 | ✅ 窗口标题「芯宠」，`renderer ready`，打包版诊断包可用 |
 | 静默卸载 `/S /currentuser` | ✅ 安装目录 / 两个快捷方式 / 卸载项全部清除 |
 | 卸载后用户数据 | ✅ `%APPDATA%\xinchong` 保留（设计如此）|
+
+---
+
+## GitHub Actions 云端构建（2026-12-14 配）
+
+上行带宽只有 ~50 KB/s，本地传 135MB 包不现实。现在由 GitHub Actions 在云端构建：
+
+| 工作流 | 何时跑 | 做什么 |
+|---|---|---|
+| `.github/workflows/build.yml` | push / PR / 手动 | 安装依赖 → typecheck → test → build → 打包 zip + 安装包 → 上传 artifact `xinchong-windows-x64` |
+| `.github/workflows/release.yml` | 推 `v*` tag / 手动填 tag | 同上 → 用 `gh release create` 建 GitHub Release 并上传 zip + 安装包 |
+
+### 怎么拿构建产物
+
+1. 打开仓库 **Actions** → 选一次 `build-windows` 运行
+2. 页面底部 **Artifacts** 下载 `xinchong-windows-x64`
+3. 解压后就是 `xinchong-win-x64-<版本>.zip` 与 `XinChong-Setup-<版本>.exe`
+
+### 怎么发版
+
+1. `docs/releases/<tag>.md` 写好更新日志（没有的话会自动 `--generate-notes`）
+2. 在 `main` 上打 tag 并推：`git tag v0.1.2 && git push origin v0.1.2`
+3. `release` 工作流自动建 Release 并把两个产物挂上去
+4. 改 `xinchong-site` 的 `lib/release.ts`（版本号 / 文件名 / 大小 / 日期 / 更新摘要）
+
+认证：工作流用仓库自带的 `GITHUB_TOKEN`（`permissions: contents: write`），不需要额外 secret。
