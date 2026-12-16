@@ -229,6 +229,13 @@
 | **问题池新增** | **BUG-025**（快捷面板「退出」关不掉程序，P1）、**BUG-026**（聊天失败无提示，P2），只记录未修 |
 | 测试机 | Windows 10 19045 / 单屏 1920×1080 @100% / Electron 45.2.1，`out/` 构建产物 |
 
+## 九点十一、2026-12-16 补充
+
+| 事项 | 状态 |
+|---|---|
+| **P2-16 形象广场（只读）** | 已提官网 PR [kleigsm/xinchong-site#3](https://github.com/kleigsm/xinchong-site/pull/3)：`/gallery` 列表 + 详情 + 原始 PNG 下载，内置 3 套示例；`pnpm lint` / `pnpm build` 通过，待评审 |
+| **P2-17 形象投稿（上传 + 审核）** | 已提官网 PR [kleigsm/xinchong-site#4](https://github.com/kleigsm/xinchong-site/pull/4)（依赖 #3 先合）：与客户端同规则的 PNG 校验 + 自动创建审核 PR；部署需配 `GALLERY_GITHUB_TOKEN` |
+
 ## 十、环境与约定（新人必看）
 
 - **项目路径必须是短英文**（`E:\xinchong` / `D:\xinchong`），中文路径会让 Electron **静默崩溃**
