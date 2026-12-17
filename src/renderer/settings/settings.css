@@ -1348,13 +1348,14 @@ body {
 }
 
 .hall-entry-url {
-  display: inline-block;
+  display: block;
+  width: fit-content;
+  margin: 0 auto 18px;
   font-size: 12px;
   color: var(--muted);
   background: var(--card-2);
   border-radius: 8px;
   padding: 5px 10px;
-  margin-bottom: 18px;
   user-select: text;
 }
 
