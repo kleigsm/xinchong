@@ -83,6 +83,8 @@ export interface SettingsApi {
   getSystemInfo(): Promise<SystemInfo>;
   openUserData(): Promise<void>;
   openLogFolder(): Promise<void>;
+  /** 外观大厅：在系统浏览器打开官网形象广场 */
+  openHall(): Promise<void>;
   /** P2-15：导出脱敏诊断包；用户取消返回 null */
   exportDiagnostics(): Promise<DiagnosticBundleResult | null>;
   resetSettings(): Promise<Settings>;

@@ -43,3 +43,6 @@ export const PET_EDGE_MARGIN = 24;
 
 /** 台词气泡默认停留时长（ms） */
 export const BUBBLE_DURATION_MS = 3000;
+
+/** 官网外观大厅（形象广场）地址：客户端只跳转浏览器，不内置画廊数据（轻量化） */
+export const HALL_URL = "https://xinchong-site.onrender.com/gallery";

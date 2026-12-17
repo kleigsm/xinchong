@@ -106,6 +106,7 @@ const settingsApi = {
   getSystemInfo: () => ipcRenderer.invoke("api:system:info"),
   openUserData: () => ipcRenderer.invoke("api:system:openUserData"),
   openLogFolder: () => ipcRenderer.invoke("api:system:openLogFolder"),
+  openHall: () => ipcRenderer.invoke("api:system:openHall"),
   exportDiagnostics: () => ipcRenderer.invoke("api:diagnostics:export"),
   resetSettings: () => ipcRenderer.invoke("api:system:resetSettings"),
   confirm: (message: string, detail: string) =>

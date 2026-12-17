@@ -1321,17 +1321,45 @@ body {
   color: var(--muted);
 }
 
-/* 外观大厅占位 */
-.hall-empty {
-  padding: 60px 30px;
-  line-height: 1.9;
+/* 外观大厅：官网入口（轻量化，不内置画廊数据） */
+.hall-entry {
+  max-width: 640px;
+  margin: 32px auto 0;
+  padding: 36px 30px;
+  text-align: center;
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
 }
 
-.hall-title {
-  font-size: 17px;
+.hall-entry-title {
+  font-size: 18px;
   font-weight: 600;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
   color: var(--text);
+}
+
+.hall-entry-desc {
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--muted);
+  margin: 0 auto 16px;
+  max-width: 460px;
+}
+
+.hall-entry-url {
+  display: inline-block;
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--card-2);
+  border-radius: 8px;
+  padding: 5px 10px;
+  margin-bottom: 18px;
+  user-select: text;
+}
+
+.hall-entry .btn {
+  min-width: 180px;
 }
 
 @media (max-width: 960px) {

@@ -14,6 +14,7 @@ import { clearChats, listChatSummaries } from "./chat-store";
 import { characterKeyOf } from "../shared/chat-archive";
 import { applyDisplayMode } from "./window";
 import { setLogWriteEnabled } from "./logging";
+import { HALL_URL } from "../shared/constants";
 import { clearPrivacyData, collectPrivacyReport } from "./privacy";
 import { exportDiagnosticBundle } from "./diagnostic-bundle";
 import type { PrivacyClearTarget } from "../shared/privacy";
@@ -218,6 +219,11 @@ export function registerSettingsApi(getWindow: () => BrowserWindow | null): void
   ipcMain.handle("api:system:openLogFolder", async () => {
     const path = join(app.getPath("userData"), "main.log");
     await shell.showItemInFolder(path);
+  });
+
+  // P2-16：外观大厅改为跳转官网形象广场，客户端不内置画廊数据（保持轻量）
+  ipcMain.handle("api:system:openHall", async () => {
+    await shell.openExternal(HALL_URL);
   });
 
   // P2-15：导出诊断包（脱敏后的 zip），用户取消返回 null

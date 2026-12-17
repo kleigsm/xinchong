@@ -5,6 +5,7 @@ import type { PrivacyClearTarget } from "../../shared/privacy";
 import { formatBytes, networkStatus } from "../../shared/privacy";
 import { MAX_SOUND_DURATION_SEC } from "../../shared/sound-pack";
 import { escapeAction, nextNavIndex, shouldUseHighContrast, type NavKey } from "./keyboard";
+import { HALL_URL } from "../../shared/constants";
 
 import shySheet from "../assets/pet-shy.png";
 import cheerfulSheet from "../assets/pet-cheerful.png";
@@ -1246,15 +1247,17 @@ async function pageHome(): Promise<string> {
     ${await pagePersonality()}`;
 }
 
-/** 外观大厅：P1 只占位，策展/下载留给后续（任务书 P1 不接真实下载） */
+/** 外观大厅：轻量化——客户端不内置画廊数据，只提供官网入口（P2-16） */
 function pageHall(): string {
   return `
     <h2 class="page-title">外观大厅</h2>
-    <p class="page-sub">看看大家分享的桌宠形象——浏览、下载、换上新外貌。</p>
-    <div class="empty hall-empty">
-      <div class="hall-title">外观大厅正在布置中</div>
-      <div>第一期会先上「官方策展」：内置与精选形象的静态目录，
-      之后会支持用户上传与下载（P2-16 / P2-17）。</div>
+    <p class="page-sub">浏览、下载、投稿大家分享的桌宠形象。</p>
+    <div class="hall-entry">
+      <div class="hall-entry-title">外观大厅在浏览器里打开</div>
+      <p class="hall-entry-desc">为了不增加客户端体积，画廊由芯宠官网提供。你可以在网页里浏览、下载或上传形象；
+      下载的立绘或雪碧图，回到「我的形象」页导入即可。网页与芯宠同步，不需要额外安装。</p>
+      <div class="hall-entry-url">${HALL_URL}</div>
+      <button class="btn primary" data-action="open-hall">打开官网外观大厅</button>
     </div>`;
 }
 
@@ -1553,6 +1556,7 @@ function bindEvents(): void {
     if (action === "export-template") void window.api.exportTemplate();
     if (action === "open-userdata") void window.api.openUserData();
     if (action === "open-log") void window.api.openLogFolder();
+    if (action === "open-hall") void window.api.openHall();
 
     if (action === "export-diagnostics") {
       const box = document.getElementById("diagnostics-result");

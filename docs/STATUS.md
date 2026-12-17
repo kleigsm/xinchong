@@ -235,6 +235,8 @@
 |---|---|
 | **P2-16 形象广场（只读）** | 已提官网 PR [kleigsm/xinchong-site#3](https://github.com/kleigsm/xinchong-site/pull/3)：`/gallery` 列表 + 详情 + 原始 PNG 下载，内置 3 套示例；`pnpm lint` / `pnpm build` 通过，待评审 |
 | **P2-17 形象投稿（上传 + 审核）** | 已提官网 PR [kleigsm/xinchong-site#4](https://github.com/kleigsm/xinchong-site/pull/4)（依赖 #3 先合）：与客户端同规则的 PNG 校验 + 自动创建审核 PR；部署需配 `GALLERY_GITHUB_TOKEN` |
+| **官网形象广场 / 投稿合并** | ✅ 2026-12-17 官网 PR #3（形象广场）与 #4（形象投稿）已由 kleigsm 合并；主仓日志 PR #119 已合并 |
+| **客户端外观大厅外链（轻量化）** | 外观大厅页由占位改为官网入口：点击「打开官网外观大厅」用系统浏览器打开 `https://xinchong-site.onrender.com/gallery`，客户端不内置画廊数据（分支 `feat/p2-16-hall-link`） |
 
 ## 十、环境与约定（新人必看）
 
