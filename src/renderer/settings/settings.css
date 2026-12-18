@@ -1368,6 +1368,38 @@ body {
   align-items: end;
 }
 
+.ai-provider-pick {
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  gap: 12px;
+  align-items: end;
+  margin-bottom: 12px;
+}
+
+.ai-provider-pick .hint {
+  margin: 0 0 5px;
+  line-height: 1.6;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.ai-provider-select select {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--card-2);
+  color: var(--text);
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.ai-provider-select select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
 .ai-field {
   display: flex;
   flex-direction: column;
@@ -1565,6 +1597,9 @@ body {
 
 @media (max-width: 900px) {
   .ai-provider-grid {
+    grid-template-columns: 1fr;
+  }
+  .ai-provider-pick {
     grid-template-columns: 1fr;
   }
 }

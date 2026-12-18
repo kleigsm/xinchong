@@ -1,5 +1,6 @@
 import type { PetPack, SoundName } from "./pet-pack";
 import type { SoundTheme } from "./sound-themes";
+import type { AiImageProvider } from "./ai-sprite";
 
 /** 屏幕坐标点（DIP） */
 export interface Point {
@@ -103,8 +104,10 @@ export interface Settings {
   voicePack: string | null;
   /** AI 雪碧图：OpenAI 兼容 Images API 的 Base URL（密钥单独 DPAPI 保存，不在这里） */
   aiImageBaseUrl: string;
-  /** AI 雪碧图：图像模型名，例如 gpt-image-1 */
+  /** AI 雪碧图：图像模型名/接入点 ID（OpenAI 或豆包 Seedream，随接口类型而定） */
   aiImageModel: string;
+  /** AI 雪碧图：图像接口协议（openai = Images edits；doubao = 火山方舟 Seedream generations） */
+  aiImageProvider: AiImageProvider;
 }
 
 /** preload 通过 contextBridge 暴露给渲染进程的 API */

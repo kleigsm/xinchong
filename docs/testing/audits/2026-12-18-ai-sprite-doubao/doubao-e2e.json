@@ -1,0 +1,224 @@
+{
+  "at": "2026-12-18T13:56:24.301Z",
+  "checks": {
+    "initial: idle, no result, no key; provider default openai": {
+      "pass": true,
+      "detail": {
+        "task": {
+          "stage": "idle",
+          "sourceKind": null,
+          "sourceName": null,
+          "progress": {
+            "done": 0,
+            "total": 5,
+            "label": ""
+          },
+          "usedCalls": 0,
+          "maxCalls": 12,
+          "error": null,
+          "failedBatches": []
+        },
+        "result": null,
+        "hasKey": false,
+        "encryptionAvailable": true,
+        "hasCharacter": false
+      }
+    },
+    "UI: interface selector has openai + doubao options": {
+      "pass": true,
+      "detail": [
+        "openai",
+        "doubao"
+      ]
+    },
+    "UI choose doubao: default base URL = Ark Beijing v3": {
+      "pass": true,
+      "detail": "https://ark.cn-beijing.volces.com/api/v3"
+    },
+    "UI choose doubao: default model = current Seedream 5.0 pro id (editable)": {
+      "pass": true,
+      "detail": "doubao-seedream-5-0-pro-260628"
+    },
+    "UI choose doubao: hint explains images/generations + JSON": {
+      "pass": true,
+      "detail": "豆包 · 火山方舟 Seedream：POST {Base URL}/images/generations，JSON 传 base64 参考图。Base URL 一般填 https://ark.cn-beijing.volces.com/api/v3；模型填方舟控制台的 Model ID 或接入点 ID（例如 doubao-seedream-5-0-pro-260628）。API 费用由你的方舟账号承担。"
+    },
+    "config autofill did not call any API yet": {
+      "pass": true,
+      "detail": 0
+    },
+    "save config: provider/base/model persisted, key saved, no API call": {
+      "pass": true,
+      "detail": {
+        "calls": 0
+      }
+    },
+    "doubao illustration pick accepted": {
+      "pass": true,
+      "detail": {
+        "ok": true
+      }
+    },
+    "doubao illustration: ready after 5 JSON generations calls": {
+      "pass": true,
+      "detail": {
+        "used": 5,
+        "calls": [
+          "idleA",
+          "idleB",
+          "click",
+          "drag",
+          "sleep"
+        ],
+        "result": {
+          "createdAt": "2026-12-18T13:56:26.725Z",
+          "model": "doubao-seedream-5-0-pro-260628",
+          "sourceKind": "illustration",
+          "width": 1024,
+          "height": 1280
+        }
+      }
+    },
+    "every doubao request: POST /api/v3/images/generations JSON, Bearer, data URL image, model/size/response_format/watermark": {
+      "pass": true,
+      "detail": [
+        {
+          "kind": "idleA",
+          "path": "/api/v3/images/generations",
+          "model": "doubao-seedream-5-0-pro-260628",
+          "size": "2048x2048",
+          "b64": "b64_json",
+          "watermark": false,
+          "imageDataUrl": true,
+          "imageBytes": 4527
+        },
+        {
+          "kind": "idleB",
+          "path": "/api/v3/images/generations",
+          "model": "doubao-seedream-5-0-pro-260628",
+          "size": "2048x2048",
+          "b64": "b64_json",
+          "watermark": false,
+          "imageDataUrl": true,
+          "imageBytes": 4527
+        },
+        {
+          "kind": "click",
+          "path": "/api/v3/images/generations",
+          "model": "doubao-seedream-5-0-pro-260628",
+          "size": "2048x2048",
+          "b64": "b64_json",
+          "watermark": false,
+          "imageDataUrl": true,
+          "imageBytes": 4527
+        },
+        {
+          "kind": "drag",
+          "path": "/api/v3/images/generations",
+          "model": "doubao-seedream-5-0-pro-260628",
+          "size": "2048x2048",
+          "b64": "b64_json",
+          "watermark": false,
+          "imageDataUrl": true,
+          "imageBytes": 4527
+        },
+        {
+          "kind": "sleep",
+          "path": "/api/v3/images/generations",
+          "model": "doubao-seedream-5-0-pro-260628",
+          "size": "2048x2048",
+          "b64": "b64_json",
+          "watermark": false,
+          "imageDataUrl": true,
+          "imageBytes": 4527
+        }
+      ]
+    },
+    "doubao request does NOT send OpenAI-only n; no background/output_format guesses": {
+      "pass": true,
+      "detail": [
+        {
+          "background": false,
+          "output_format": false
+        },
+        {
+          "background": false,
+          "output_format": false
+        },
+        {
+          "background": false,
+          "output_format": false
+        },
+        {
+          "background": false,
+          "output_format": false
+        },
+        {
+          "background": false,
+          "output_format": false
+        }
+      ]
+    },
+    "doubao generated sprite PNG: 1024x1280, 20 non-empty cells, transparent corners, no opaque white squares": {
+      "pass": true,
+      "detail": {
+        "w": 1024,
+        "h": 1280,
+        "nonEmpty": 20,
+        "opaqueWhiteSamples": 0,
+        "alphaCorners": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "doubao sprite exports to a user-named PNG": {
+      "pass": true,
+      "detail": {
+        "ok": true,
+        "path": "D:\\xinchongup\\.t\\audit\\ai-sprite-out-doubao\\豆包测试雪碧图.png"
+      }
+    },
+    "doubao photo: 1 redraw call -> character-ready, waits for confirmation": {
+      "pass": true,
+      "detail": {
+        "calls": [
+          "character"
+        ],
+        "stage": "character-ready"
+      }
+    },
+    "doubao photo: total 6 calls, result sourceKind photo, usedCalls 6": {
+      "pass": true,
+      "detail": {
+        "calls": [
+          "character",
+          "idleA",
+          "idleB",
+          "click",
+          "drag",
+          "sleep"
+        ],
+        "used": 6
+      }
+    },
+    "doubao photo requests all JSON data URL & same endpoint": {
+      "pass": true,
+      "detail": null
+    },
+    "doubao temp dir cleaned after success": {
+      "pass": true,
+      "detail": null
+    },
+    "doubao 401: only 1 call, failed task lists all batches, human-readable 401": {
+      "pass": true,
+      "detail": {
+        "calls": 1,
+        "used": 1,
+        "error": "图像 API Key 无效或没有调用权限（HTTP 401）：synthetic doubao unauthorized"
+      }
+    }
+  }
+}

@@ -2,7 +2,7 @@ import { app } from "electron";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Settings } from "../shared/types";
-import { normalizeAiBaseUrl } from "../shared/ai-sprite";
+import { normalizeAiBaseUrl, normalizeAiImageProvider } from "../shared/ai-sprite";
 import { normalizeDisplayMode } from "./display-mode";
 
 /**
@@ -65,6 +65,7 @@ const DEFAULTS: Settings = {
   // AI 雪碧图：用户自备 OpenAI 兼容图像 API；不预置厂商
   aiImageBaseUrl: "",
   aiImageModel: "",
+  aiImageProvider: "openai",
 };
 
 let cache: Settings | null = null;
@@ -117,6 +118,7 @@ export function getSettings(): Settings {
       petPositionY: readPositionCoordinate(parsed.petPositionY),
       aiImageBaseUrl: typeof parsed.aiImageBaseUrl === "string" ? normalizeAiBaseUrl(parsed.aiImageBaseUrl) : "",
       aiImageModel: typeof parsed.aiImageModel === "string" ? parsed.aiImageModel.trim().slice(0, 120) : "",
+      aiImageProvider: normalizeAiImageProvider(parsed.aiImageProvider),
     };
     console.log(`[store] loaded ${settingsPath()}`);
   } catch (error) {

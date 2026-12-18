@@ -33,7 +33,7 @@
 
 | 主题 | 基准图 | 重点看什么 |
 |---|---|---|
-| 浅色 | [`shots/settings-ai-sprite-light.png`](shots/settings-ai-sprite-light.png) | Base URL / 模型 / 图像 Key 三栏对齐；同意勾选框与三个步骤条清晰；无横向溢出 |
+| 浅色 | [`shots/settings-ai-sprite-light.png`](shots/settings-ai-sprite-light.png) | 「接口类型」下拉（OpenAI / 豆包）与右侧协议说明对齐；Base URL / 模型 / 图像 Key 三栏对齐；同意勾选框与三个步骤条清晰；无横向溢出 |
 | 深色 | [`shots/settings-ai-sprite-dark.png`](shots/settings-ai-sprite-dark.png) | 同上；输入框、预览棋盘格、提示/错误信息对比度足够；按钮不换行到重叠 |
 
 交互状态（无静态基准图，按需人工走）：立绘/照片选择后的预览、照片角色确认、生成中进度条与取消、

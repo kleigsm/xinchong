@@ -264,6 +264,15 @@
 | **验证** | `pnpm typecheck` ✅；`pnpm test` **22 files / 206 passed**（新增 AI 规格、像素抠图、provider 本地 HTTP、隐私网络状态）；AI sprite E2E 用 fake API **50 / 50**（照片/透明立绘、重试、取消、关窗、重启、导出、导入、隐私清除）；真实厂商调用未测（无 Key） |
 | **文档** | [`specs/ai-sprite-workflow.md`](specs/ai-sprite-workflow.md)、[`log/2026-12-18-ai-sprite-workflow.md`](log/2026-12-18-ai-sprite-workflow.md)、D-011（限定修订 D-006） |
 
+**2026-12-18 增补 · 豆包 / 火山方舟 Seedream 适配**：接口类型下拉新增「豆包 · 火山方舟 Seedream」——`POST {baseUrl}/images/generations`（JSON，`data:image/png;base64,…` 参考图，`size:"2048x2048"`，`response_format:"b64_json"`，`watermark:false`，Bearer），默认 Base URL `https://ark.cn-beijing.volces.com/api/v3`，模型示例 `doubao-seedream-5-0-pro-260628`；切到豆包自动填默认 Base URL/模型，可改 Model ID 或接入点 ID。新增 `aiImageProvider` 设置；隐私/调用预算/重试/质检全部复用。
+
+| 验证（豆包增补） | 结果 |
+|---|---|
+| `pnpm typecheck` / `pnpm test` / `pnpm build` | ✅ **23 files / 214 passed**（+ 豆包协议单测 6 + 规格 2） |
+| 豆包协议 E2E（本地 fake 火山方舟，**18 / 18**） | 透明立绘 5 次、照片 1 次重绘 + 5 批 = 6 次；请求 JSON/multipart 区分正确；sprite 1024×1280 / 20 格非空 / 无白色块；自定义 Base URL 指向本地 fake；401 只发 1 次 |
+| 原 OpenAI 兼容 E2E 回归 | ✅ **50 / 50**（接口类型切到 openai 的旧路径不退化） |
+| 真实豆包调用 | ❌ 未测（没有真实方舟 Key）；日志 `docs/log/2026-12-18-doubao-image-provider.md`，证据 `docs/testing/audits/2026-12-18-ai-sprite-doubao/` |
+
 ## 十、环境与约定（新人必看）
 
 - **项目路径必须是短英文**（`E:\xinchong` / `D:\xinchong`），中文路径会让 Electron **静默崩溃**
