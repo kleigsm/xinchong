@@ -28,6 +28,14 @@ import {
   readSoundFile,
   removeSoundPack,
 } from "./sound-store";
+import {
+  importVoicePack,
+  isSafeVoicePackId,
+  listVoicePacks,
+  readVoiceFile,
+  removeVoicePack,
+  voicePackFiles,
+} from "./voice-store";
 
 /**
  * 设置窗口用的 IPC 接口（invoke/handle 模式）。
@@ -377,6 +385,57 @@ export function registerSettingsApi(getWindow: () => BrowserWindow | null): void
     if (win && !win.isDestroyed()) win.webContents.send("play-sound", "click");
   });
 
+  // ---------------- 台词声音包（P2-9）----------------
+
+  ipcMain.handle("api:voice:packs", () => listVoicePacks());
+
+  // 不传 sourceDir 时弹文件夹选择；传了就直接校验（测试 / 开发用）
+  ipcMain.handle("api:voice:import", async (_event, sourceDir?: string) => {
+    let dir = typeof sourceDir === "string" && sourceDir ? sourceDir : "";
+    if (!dir) {
+      const win = getWindow();
+      const options = {
+        title: "选择声音包文件夹",
+        buttonLabel: "导入",
+        properties: ["openDirectory" as const],
+      };
+      const picked = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options);
+      dir = picked.canceled ? "" : picked.filePaths[0] ?? "";
+      if (!dir) return { ok: false as const, error: "已取消" };
+    }
+
+    const result = importVoicePack(dir);
+    if (result.ok) {
+      // 导入成功立即启用，用户不用再点一次
+      updateSettings({ voicePack: result.id });
+      broadcastSettings();
+    }
+    return result;
+  });
+
+  ipcMain.handle("api:voice:remove", (_event, id: string) => {
+    if (typeof id !== "string" || !isSafeVoicePackId(id)) return listVoicePacks();
+
+    const packs = removeVoicePack(id);
+    // 删掉的正是当前声音包：切回内置三套音色
+    if (getSettings().voicePack === id) {
+      updateSettings({ voicePack: null });
+      broadcastSettings();
+      console.log(`[voice-pack] 当前声音包被删除，已切回内置音色`);
+    }
+    return packs;
+  });
+
+  ipcMain.handle("api:voice:pack", (_event, id: string) => {
+    if (typeof id !== "string" || !isSafeVoicePackId(id)) return null;
+    return voicePackFiles(id);
+  });
+
+  ipcMain.handle("api:voice:file", (_event, id: string, key: string) => {
+    if (typeof id !== "string" || typeof key !== "string") return null;
+    return readVoiceFile(id, key);
+  });
+
   // ---------------- 隐私（P1-13）----------------
 
   ipcMain.handle("api:privacy:report", () => collectPrivacyReport());
@@ -399,4 +458,3 @@ export function registerSettingsApi(getWindow: () => BrowserWindow | null): void
     return result;
   });
 }
-

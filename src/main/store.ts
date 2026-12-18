@@ -56,6 +56,8 @@ const DEFAULTS: Settings = {
   // P2-8 台词发声：默认开（没生成音频时本来就是静默，不会有副作用）
   voiceEnabled: true,
   voiceVolume: 1,
+  // P2-9 台词声音包：默认用内置三套音色
+  voicePack: null,
 };
 
 let cache: Settings | null = null;
@@ -76,6 +78,13 @@ function readVolume(value: unknown): number {
   return Math.min(1, Math.max(0, value));
 }
 
+/** P2-9：声音包 id 只接受安全目录名；旧配置缺字段/手改坏值都回落到内置 */
+function readVoicePack(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const id = value.trim();
+  return /^[a-z0-9][a-z0-9-]{0,38}$/.test(id) ? id : null;
+}
+
 /** 读取设置（首次读取会尝试加载磁盘文件，失败则用默认值） */
 export function getSettings(): Settings {
   if (cache) return cache;
@@ -91,6 +100,7 @@ export function getSettings(): Settings {
       volume: readVolume(parsed.volume),
       displayMode: normalizeDisplayMode(parsed.displayMode),
       theme: parsed.theme === "light" || parsed.theme === "dark" ? parsed.theme : "system",
+      voicePack: readVoicePack(parsed.voicePack),
     };
     console.log(`[store] loaded ${settingsPath()}`);
   } catch (error) {

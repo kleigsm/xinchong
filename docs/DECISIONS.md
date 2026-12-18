@@ -203,3 +203,25 @@
 详见 [`docs/tasks/voice-plan.md`](tasks/voice-plan.md)。
 
 **复审**：如果以后要做"实时对话配音"（用户随便说它随便答），再评估 Piper 这类 ~50 MB 的轻量本地 TTS。
+
+---
+
+## D-010 台词声音包导入：合规闸与格式（2026-12-18 · 已定）
+
+**决定**：P2-9 的合规闸按以下口径通过并固化：
+
+1. **只允许用户导入本人的录音**（`authorization.type = "self-recorded"`），不做任何真人声音克隆；
+   家人、朋友、偶像等他人声音的克隆一律不接收。
+2. 两道确认缺一不可：设置页导入前必须勾选「我确认这是我本人的录音，拥有该声音的使用权，没有克隆他人声音」；
+   `voice-pack.json` 必须带 `authorization`（`type / holder / statement / confirmed: true`）与 `license` 字段，否则校验直接拒绝。
+3. 声音包格式固定为 `voice-pack.json` + 包根目录音频，`files` 用「台词哈希 → 文件名」映射：
+   格式细节见 [`docs/specs/voice/voice-pack-format.md`](specs/voice/voice-pack-format.md)。
+4. 声音包只存在本机 `userData/voice-packs/`，不上传、不参与打包；隐私页的数据清单与清除流程包含它；
+   没录到的台词回退内置三套音色。
+5. 未成年人内容口径沿用现有规则：不做亲密向表达。
+
+**理由**：用户录音是最容易越界的一类用户素材（声音权 + 深度伪造风险），
+所以把「本人录音 + 显式授权」做成 manifest 和 UI 的双重硬校验，并且只在本机保存；
+格式定死的一套也让后续分享/导出不会长歪。
+
+**复审**：如果将来要允许「已获授权的他人录音」或内置更多声音包，需要重新过合规评审并升 `voice-pack.json` 的 `version`。

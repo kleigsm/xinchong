@@ -1,4 +1,4 @@
-﻿/**
+/**
  * P2-8 台词发声：把气泡里的台词变成声音。
  *
  * 方案（见 `docs/tasks/voice-plan.md` 阶段 1）：**离线预生成，运行时只播文件**
@@ -58,6 +58,8 @@ export function resolveVoiceUrl(
  * - 静音 / 勿扰由调用方决定要不要调用（这里只负责"能放就放"）
  * - 音频元素复用：每句一个，播完回收，避免长跑用户攒一堆 Audio
  */
+export type UserVoiceLoader = (packId: string, key: string) => Promise<string | null>;
+
 export class SpeechPlayer {
   private enabled = true;
   private volume = 1;
@@ -65,6 +67,16 @@ export class SpeechPlayer {
   private current: HTMLAudioElement | null = null;
   /** 找不到的台词记下来，避免每次都去 glob 表里扫一遍 */
   private missing = new Set<string>();
+  /** P2-9 当前用户声音包；null = 内置三套音色 */
+  private packId: string | null = null;
+  private packFiles: Record<string, string> = {};
+  /** 台词哈希 → 用户音频 data URL 缓存 */
+  private packCache = new Map<string, string>();
+  private packLoading = new Map<string, Promise<string | null>>();
+  /** 每播一次递增：异步加载回来时如果用户已经点了下一句，就丢弃旧结果 */
+  private playSeq = 0;
+
+  constructor(private readonly loadUserVoice?: UserVoiceLoader) {}
 
   /** 是否已生成过音频；没生成时整条链路是空操作 */
   get hasAnyVoice(): boolean {
@@ -81,39 +93,122 @@ export class SpeechPlayer {
     if (this.current) this.current.volume = this.volume;
   }
 
+  /**
+   * P2-9：切换用户声音包。
+   *
+   * files 是 voice-pack.json 里的「台词哈希 → 文件名」白名单。
+   * 声音包只覆盖它包含的台词；没有的条目继续用内置三套音色。
+   */
+  setVoicePack(packId: string | null, files: Record<string, string> | null): void {
+    this.packId = packId;
+    this.packFiles = files ? { ...files } : {};
+    this.packCache.clear();
+    this.packLoading.clear();
+    this.stop();
+  }
+
   /** 播一句台词。没有对应音频时静默返回 false */
   play(personality: string, text: string): boolean {
     if (!this.enabled) return false;
+    const key = voiceKey(text);
 
+    if (this.packId && this.packFiles[key]) {
+      const packId = this.packId;
+      const cached = this.packCache.get(key);
+      if (cached) {
+        this.playUrl(cached, personality, key, text, `声音包 ${packId}`);
+        return true;
+      }
+
+      const seq = ++this.playSeq;
+      this.stopCurrent();
+      void this.loadPackVoice(packId, key).then((url) => {
+        if (seq !== this.playSeq) return;
+        if (url) {
+          this.playUrl(url, personality, key, text, `声音包 ${packId}`);
+          return;
+        }
+        // 用户包里的文件读不出来：静默回退内置音色，不打断桌宠
+        console.log(`[voice] 声音包 ${packId} 读不到 ${key}，回退内置音色`);
+        this.playBuiltIn(personality, key, text);
+      });
+      return true;
+    }
+
+    return this.playBuiltIn(personality, key, text);
+  }
+
+  private playBuiltIn(personality: string, key: string, text: string): boolean {
     const url = resolveVoiceUrl(VOICE_FILES, personality, text);
     if (!url) {
       if (!this.missing.has(text)) {
         this.missing.add(text);
-        console.log(`[voice] 没有音频，静默：${text.slice(0, 12)}…（${voiceKey(text)}）`);
+        console.log(`[voice] 没有音频，静默：${text.slice(0, 12)}…（${key}）`);
       }
       return false;
     }
 
+    this.playUrl(url, personality, key, text);
+    return true;
+  }
+
+  private playUrl(
+    url: string,
+    personality: string,
+    key: string,
+    text: string,
+    userPack?: string,
+  ): void {
     this.stop();
     const audio = new Audio(url);
     audio.volume = this.volume;
     this.current = audio;
     void audio.play().then(
       () => {
-        console.log(`[voice] 播放 ${personality}/${voiceKey(text)}（${text.slice(0, 10)}）`);
+        const tag = userPack ? ` [${userPack}]` : "";
+        console.log(`[voice] 播放 ${personality}/${key}（${text.slice(0, 10)}）${tag}`);
       },
       (error: unknown) => {
         // 自动播放策略 / 文件损坏：都不该打断桌宠，记一行就够
         console.warn(`[voice] 播放失败：${String(error)}`);
+        if (this.current !== audio) return;
+        this.current = null;
+        // 用户声音包的音频损坏时回退内置，不让台词变成没声音
+        if (userPack) this.playBuiltIn(personality, key, text);
       },
     );
-    return true;
   }
 
-  stop(): void {
+  private loadPackVoice(packId: string, key: string): Promise<string | null> {
+    const cached = this.packCache.get(key);
+    if (cached) return Promise.resolve(cached);
+    const pending = this.packLoading.get(key);
+    if (pending) return pending;
+    if (!this.loadUserVoice) return Promise.resolve(null);
+
+    let promise: Promise<string | null>;
+    promise = this.loadUserVoice(packId, key)
+      .then((url) => {
+        if (url && this.packId === packId) this.packCache.set(key, url);
+        return url;
+      })
+      .catch(() => null)
+      .finally(() => {
+        if (this.packLoading.get(key) === promise) this.packLoading.delete(key);
+      });
+    this.packLoading.set(key, promise);
+    return promise;
+  }
+
+  private stopCurrent(): void {
     if (!this.current) return;
     this.current.pause();
     this.current = null;
+  }
+
+  stop(): void {
+    this.playSeq += 1;
+    this.stopCurrent();
   }
 }
 

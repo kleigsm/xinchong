@@ -14,6 +14,7 @@ import { clearChatKey, hasChatKey, isEncryptionAvailable } from "./chat-key";
 import { clearChats } from "./chat-store";
 import { listPetIds, removePet } from "./pet-store";
 import { getSettings, resetAllSettings, updateSettings } from "./store";
+import { removeAllVoicePacks } from "./voice-store";
 
 /**
  * 隐私页的数据清点与清除（P1-13）。
@@ -26,7 +27,14 @@ import { getSettings, resetAllSettings, updateSettings } from "./store";
  */
 
 /** 能解释的条目；不在这张表里的顶层文件/目录统一归到「其它运行时文件」 */
-const KNOWN_ENTRIES = new Set(["settings.json", "pets", "chat-key.bin", "chats.json", "main.log"]);
+const KNOWN_ENTRIES = new Set([
+  "settings.json",
+  "pets",
+  "voice-packs",
+  "chat-key.bin",
+  "chats.json",
+  "main.log",
+]);
 
 const MAX_DEPTH = 8;
 /**
@@ -164,6 +172,14 @@ export function collectPrivacyReport(): PrivacyReport {
     ),
     item(
       userData,
+      "voice-packs",
+      "我导入的声音包",
+      "你自己的台词录音和 voice-pack.json 授权声明，只在本机使用；不做声音克隆",
+      "voice-packs",
+      true,
+    ),
+    item(
+      userData,
       "chat-key",
       "聊天 API Key",
       "你自己填的 DeepSeek Key，用 Windows 系统加密（DPAPI）保存",
@@ -249,6 +265,16 @@ export function clearPrivacyData(target: PrivacyClearTarget): PrivacyClearResult
   if (target === "pets" || target === "all") {
     removeAllPets();
     cleared.push("pets");
+  }
+
+  if (target === "voice-packs" || target === "all") {
+    try {
+      removeAllVoicePacks();
+    } catch (error) {
+      console.warn(`[privacy] 删除 voice-packs 失败：${String(error)}`);
+    }
+    if (getSettings().voicePack) updateSettings({ voicePack: null });
+    cleared.push("voice-packs");
   }
 
   if (target === "logs" || target === "all") {

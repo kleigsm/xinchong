@@ -10,7 +10,14 @@
  */
 
 /** 本机数据项（一行 = userData 下一个可解释的东西） */
-export type PrivacyItemId = "settings" | "pets" | "chat-key" | "chats" | "logs" | "runtime";
+export type PrivacyItemId =
+  | "settings"
+  | "pets"
+  | "voice-packs"
+  | "chat-key"
+  | "chats"
+  | "logs"
+  | "runtime";
 
 export interface PrivacyItem {
   id: PrivacyItemId;
@@ -46,7 +53,7 @@ export interface PrivacyReport {
 }
 
 /** 能一键清除的目标 */
-export type PrivacyClearTarget = "chat-key" | "pets" | "chats" | "logs" | "all";
+export type PrivacyClearTarget = "chat-key" | "pets" | "voice-packs" | "chats" | "logs" | "all";
 
 export interface PrivacyClearResult {
   ok: boolean;

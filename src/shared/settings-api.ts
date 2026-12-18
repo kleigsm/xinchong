@@ -72,6 +72,16 @@ export interface SettingsApi {
   soundFile(id: string, file: string): Promise<string | null>;
   /** 让桌宠试播一声（换主题后给即时反馈） */
   soundTrial(): Promise<void>;
+  /** 声音页：已导入的台词声音包（P2-9） */
+  voicePacks(): Promise<VoicePackInfo[]>;
+  /** 声音页：选文件夹导入声音包；通过校验后会复制到本机并自动启用 */
+  voiceImport(dir?: string): Promise<VoiceImportResult>;
+  /** 声音页：删除声音包；正在使用会自动切回内置音色 */
+  voiceRemove(id: string): Promise<VoicePackInfo[]>;
+  /** 播放器：声音包的 台词哈希 → 文件名 白名单 */
+  voicePackFiles(id: string): Promise<Record<string, string> | null>;
+  /** 播放器：按台词哈希读一条用户录音（data URL） */
+  voiceFile(id: string, key: string): Promise<string | null>;
   /** 聊天页：每个角色有多少条对话（P2-10） */
   chatHistory(): Promise<ChatHistorySummary[]>;
   /** 聊天页：清空某个角色的对话；不传 key 就是全部清空 */
@@ -136,4 +146,24 @@ export interface SoundImportPreview {
 export type SoundImportPrepared = { ok: true; preview: SoundImportPreview } | { ok: false; error: string };
 export type SoundImportCommitted =
   | { ok: true; id: string; packs: SoundPackInfo[] }
+  | { ok: false; error: string };
+
+/** 用户导入的台词声音包（P2-9） */
+export interface VoicePackInfo {
+  id: string;
+  name: string;
+  /** 音色说明（如「本人录音·温柔」） */
+  voice: string;
+  /** 许可/授权说明 */
+  license: string;
+  /** 授权声明里的权利人 */
+  authorizationHolder: string;
+  /** 包内音频总大小（字节） */
+  bytes: number;
+  /** 覆盖的台词条数（manifest.files 的条目数） */
+  lines: number;
+}
+
+export type VoiceImportResult =
+  | { ok: true; id: string; packs: VoicePackInfo[] }
   | { ok: false; error: string };

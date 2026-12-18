@@ -96,6 +96,8 @@ export interface Settings {
   voiceEnabled: boolean;
   /** P2-8 语音音量 0–1，和音效音量互相独立 */
   voiceVolume: number;
+  /** P2-9 当前使用的台词声音包 id；null = 内置三套音色 */
+  voicePack: string | null;
 }
 
 /** preload 通过 contextBridge 暴露给渲染进程的 API */

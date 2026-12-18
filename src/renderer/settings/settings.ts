@@ -80,6 +80,34 @@ function setSoundResult(text: string, ok: boolean): void {
   el.style.color = ok ? "#3f8f5f" : "#c4342a";
 }
 
+/* ---------------- 台词声音包（P2-9） ---------------- */
+
+function setVoiceResult(text: string, ok: boolean): void {
+  const el = document.getElementById("voice-result");
+  if (!el) return;
+  el.textContent = text;
+  el.style.fontSize = "13px";
+  el.style.marginTop = "8px";
+  el.style.color = ok ? "#3f8f5f" : "#c4342a";
+}
+
+/** 合规闸：勾选「本人录音、未克隆他人」之后才允许打开文件夹选择 */
+async function importVoicePack(): Promise<void> {
+  const auth = document.getElementById("voice-auth-check") as HTMLInputElement | null;
+  if (!auth?.checked) {
+    setVoiceResult("请先勾选授权确认：只允许导入你本人的录音，并确认拥有该声音的使用权。", false);
+    return;
+  }
+  setVoiceResult("正在导入…", true);
+  const result = await window.api.voiceImport();
+  if (!result.ok) {
+    setVoiceResult(result.error, false);
+    return;
+  }
+  await reload();
+  setVoiceResult("导入成功，已切换到新声音包。", true);
+}
+
 /**
  * 时长校验放在渲染层：主进程没有音频解码器，而 Chromium 有。
  * 超过 2 秒就拒绝——这类包通常是"随手拖进来的整首歌"。
@@ -591,6 +619,13 @@ async function pageSound(): Promise<string> {
   const percent = Math.round(settings.volume * 100);
   const voicePercent = Math.round((settings.voiceVolume ?? 1) * 100);
   const userPacks = await window.api.soundPacks();
+  const voicePacks = await window.api.voicePacks();
+  const activeVoicePack = settings.voicePack && voicePacks.some((pack) => pack.id === settings.voicePack)
+    ? settings.voicePack
+    : null;
+  const activeVoiceName = activeVoicePack
+    ? voicePacks.find((pack) => pack.id === activeVoicePack)?.name ?? activeVoicePack
+    : "内置音色";
 
   // 内置主题 + 用户导入的包，一起放进同一个选择器（P2-11）
   const themeOptions = [
@@ -625,6 +660,25 @@ async function pageSound(): Promise<string> {
         )
         .join("")
     : `<div class="empty" style="padding:18px">还没有导入过音效包</div>`;
+
+  const voicePackRows = voicePacks.length
+    ? voicePacks
+        .map((pack) => {
+          const active = pack.id === activeVoicePack;
+          return `
+        <div class="row">
+          <div>
+            <div class="label">${esc(pack.name)}${active ? '<span class="tag">当前</span>' : ""}</div>
+            <div class="hint">${esc(pack.voice)} · ${pack.lines} 条台词 · ${formatBytes(pack.bytes)} · ${esc(pack.license)} · 授权人：${esc(pack.authorizationHolder)}</div>
+          </div>
+          <div class="control">
+            <button class="btn small ${active ? "" : "primary"}" data-action="voice-use" data-id="${esc(pack.id)}"${active ? " disabled" : ""}>${active ? "使用中" : "使用"}</button>
+            <button class="btn small danger" data-action="voice-remove" data-id="${esc(pack.id)}" data-name="${esc(pack.name)}">删除</button>
+          </div>
+        </div>`;
+        })
+        .join("")
+    : `<div class="empty" style="padding:18px">还没有导入过声音包</div>`;
 
   return `
     <h2 class="page-title">声音</h2>
@@ -663,6 +717,47 @@ async function pageSound(): Promise<string> {
              <span class="range-value" id="voice-volume-value">${voicePercent}%</span>
            </div>
          </div>`,
+    )}
+
+    ${card(
+      "台词声音包",
+      "🎙",
+      `<div class="row">
+         <div>
+           <div class="label">当前音色</div>
+           <div class="hint">${
+             activeVoicePack
+               ? `正在使用声音包：${esc(activeVoiceName)}`
+               : "内置三套音色（害羞 / 开朗 / 傲娇）"
+           }</div>
+         </div>
+         <div class="control">
+           <button class="btn small ${activeVoicePack ? "primary" : ""}" data-action="voice-use" data-id=""${activeVoicePack ? "" : " disabled"}>${
+             activeVoicePack ? "切回内置音色" : "使用中"
+           }</button>
+         </div>
+       </div>
+       ${voicePackRows}
+       <div class="note">
+         声音包 = 一个文件夹：<span class="mono">voice-pack.json</span>（含 id / 名称 / 音色 / 授权声明）+ 音频文件（ogg / wav / mp3）。<br />
+         <strong>只允许导入你本人的录音</strong>，并勾选下方授权确认；<strong>不允许克隆家人、朋友、偶像等真人声音</strong>。<br />
+         声音包只覆盖它包含的台词，没录到的台词仍用内置音色。
+       </div>
+       <div class="row">
+         <div>
+           <div class="label">导入声音包</div>
+           <div class="hint">选择包含 voice-pack.json 的文件夹；导入后自动启用</div>
+         </div>
+         <div class="control"><button class="btn" data-action="voice-import">选择文件夹…</button></div>
+       </div>
+       <div class="row">
+         <div>
+           <div class="label">授权确认（导入前必勾）</div>
+           <div class="hint">我确认：这是我本人的录音，拥有该声音的使用权；没有克隆他人声音</div>
+         </div>
+         <div class="control"><input id="voice-auth-check" class="voice-auth-check" type="checkbox" aria-label="授权确认" /></div>
+       </div>
+       <div id="voice-result"></div>`,
     )}
 
     ${card(
@@ -1308,6 +1403,7 @@ async function reload(): Promise<void> {
 const CLEAR_LABELS: Record<string, string> = {
   settings: "设置",
   pets: "角色",
+  "voice-packs": "声音包",
   "chat-key": "聊天 Key",
   chats: "对话记录",
   logs: "运行日志",
@@ -1334,6 +1430,10 @@ async function clearPrivacy(target: PrivacyClearTarget): Promise<void> {
     pets: {
       title: `删除全部导入的角色（${pets.length} 个）？`,
       detail: "角色图片和配置会从本机删除，无法恢复。",
+    },
+    "voice-packs": {
+      title: "删除全部导入的声音包？",
+      detail: "音频文件和授权声明会从本机删除，无法恢复；当前使用的声音包会切回内置音色。",
     },
     chats: {
       title: "清空所有对话记录？",
@@ -1619,6 +1719,31 @@ function bindEvents(): void {
           if (packs) void reload();
         });
     }
+
+    if (action === "voice-use") {
+      const voicePack = el.dataset.id || null;
+      void window.api.patchSettings({ voicePack }).then((next) => {
+        settings = next;
+        void reload();
+      });
+    }
+
+    if (action === "voice-remove") {
+      const id = el.dataset.id;
+      const name = el.dataset.name ?? id ?? "";
+      if (!id) return;
+      void window.api
+        .confirm(
+          `删除声音包「${name}」？`,
+          "音频文件和授权说明会从本机删除，无法恢复。当前正在使用时会切回内置音色。",
+        )
+        .then((yes) => (yes ? window.api.voiceRemove(id) : null))
+        .then((packs) => {
+          if (packs) void reload();
+        });
+    }
+
+    if (action === "voice-import") void importVoicePack();
 
     if (action === "chat-history-clear-all") {
       void window.api

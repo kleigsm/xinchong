@@ -17,10 +17,10 @@
 |---|---|---|---|
 | 1 | 我的形象（舞台 + 信息卡 + shelf + 角色管理/导入 + 性格） | [浅色 `shots/settings-pets-light.png`](shots/settings-pets-light.png) / [深色 `shots/settings-pets-dark.png`](shots/settings-pets-dark.png) | 舞台大图不拉伸、shelf 选中项描边与抬起、三张性格卡等高、导入按钮不换行 |
 | 2 | 外观大厅（官网入口） | [浅色 `shots/settings-hall-light.png`](shots/settings-hall-light.png) / [深色 `shots/settings-hall-dark.png`](shots/settings-hall-dark.png) | 入口卡片居中、URL 与按钮不溢出 |
-| 3 | 声音（音量 / 台词发声 / 音效主题 / 自定义音效包 / 安静模式） | [浅色 `shots/settings-sound-light.png`](shots/settings-sound-light.png) / [深色 `shots/settings-sound-dark.png`](shots/settings-sound-dark.png) | 台词发声卡片不再出现「素材还没生成」提示；音效主题胶囊一行排开；滑块百分比跟着变 |
+| 3 | 声音（音量 / 台词发声 / 台词声音包 / 音效主题 / 自定义音效包 / 安静模式） | [浅色 `shots/settings-sound-light.png`](shots/settings-sound-light.png) / [深色 `shots/settings-sound-dark.png`](shots/settings-sound-dark.png) | 台词发声卡片不出现「素材还没生成」提示；**台词声音包**卡片有内置/已导入列表、授权确认勾选框与导入按钮；音效主题胶囊不换行；滑块百分比跟着变 |
 | 4 | 行为（行为 + 外观 + 光晕 + 生命感 + 摸头手掌） | [浅色 `shots/settings-behavior-light.png`](shots/settings-behavior-light.png) / [深色 `shots/settings-behavior-dark.png`](shots/settings-behavior-dark.png) | 界面主题三选一、显示模式分段、高对比度开关、光晕色板 8 个不换行、生命感五项开关独立 |
 | 5 | 系统（系统 + 聊天） | [浅色 `shots/settings-system-light.png`](shots/settings-system-light.png) / [深色 `shots/settings-system-dark.png`](shots/settings-system-dark.png) | 启动/资源/数据/诊断四张卡、路径文本不溢出、API Key 输入框与按钮对齐、对话记录列表滚动 |
-| 6 | 隐私（独立一级 tab） | [浅色 `shots/settings-privacy-light.png`](shots/settings-privacy-light.png) / [深色 `shots/settings-privacy-dark.png`](shots/settings-privacy-dark.png) | 顶部导航「隐私」是**独立一项**；数据清单表格、出网状态提示条、危险操作红色按钮 |
+| 6 | 隐私（独立一级 tab） | [浅色 `shots/settings-privacy-light.png`](shots/settings-privacy-light.png) / [深色 `shots/settings-privacy-dark.png`](shots/settings-privacy-dark.png) | 顶部导航「隐私」是**独立一项**；数据清单表格含「我导入的声音包」、出网状态提示条、危险操作红色按钮 |
 | 7 | 关于（关于 + 怎么玩） | [浅色 `shots/settings-about-light.png`](shots/settings-about-light.png) / [深色 `shots/settings-about-dark.png`](shots/settings-about-dark.png) | 版本号/KV 对齐、开源链接可点、怎么玩步骤卡片间距一致 |
 
 > 控制中心改版后合并了旧分区（性格→我的形象、外观/生命感→行为、聊天→系统、怎么玩→关于），

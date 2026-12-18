@@ -35,7 +35,7 @@ const view = new PetView(petEl, PACKS[currentPackId]);
 const bubble = new SpeechBubble(bubbleEl);
 const sound = new SoundPlayer(PACKS[currentPackId]);
 /** P2-8：台词发声（缺音频时静默，不影响其它功能） */
-const voice = new SpeechPlayer();
+const voice = new SpeechPlayer((id, key) => window.api.voiceFile(id, key));
 
 // 话术引擎：按「性格 × 场景」挑台词，换角色时 setBank 整体替换
 let lineEngine = new LineEngine(PACKS[currentPackId].lines);
@@ -474,6 +474,31 @@ function applyGlow(settings: Settings): void {
   glowEl.style.setProperty("--glow-alpha", String(intensity));
 }
 
+/** P2-9：按设置切换用户台词声音包；缺失/读不到时回退内置三套音色 */
+let voicePackSeq = 0;
+let loadedVoicePackId: string | null | undefined;
+
+async function syncVoicePack(id: string | null): Promise<void> {
+  if (loadedVoicePackId === id) return;
+  loadedVoicePackId = id;
+  const seq = ++voicePackSeq;
+  if (!id) {
+    voice.setVoicePack(null, null);
+    console.log("[voice] 使用内置音色");
+    return;
+  }
+  try {
+    const files = await window.api.voicePackFiles(id);
+    if (seq !== voicePackSeq) return;
+    voice.setVoicePack(id, files ?? {});
+    console.log(`[voice] 使用声音包 ${id}（${files ? Object.keys(files).length : 0} 条）`);
+  } catch (error) {
+    if (seq !== voicePackSeq) return;
+    voice.setVoicePack(null, null);
+    console.warn(`[voice] 读取声音包 ${id} 失败，回退内置音色：${String(error)}`);
+  }
+}
+
 /** 设置变化：性格、静音、勿扰、音量、行为 */
 function applySettings(settings: Settings): void {
   currentSettings = settings;
@@ -492,6 +517,8 @@ function applySettings(settings: Settings): void {
   // P2-8 台词发声：开关与音量都独立于音效
   voice.setEnabled(settings.voiceEnabled !== false);
   voice.setVolume(settings.voiceVolume ?? 1);
+  // P2-9 台词声音包：切换后立即生效，没录到的台词继续用内置音色
+  void syncVoicePack(settings.voicePack ?? null);
   // 生命感（P2-12）：五项单独开关，改完立刻生效；重新打开眨眼时补排下一轮
   const wasBlinking = presence.blink;
   Object.assign(presence, presenceFlags(settings));

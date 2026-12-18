@@ -1373,3 +1373,11 @@ body {
     font-size: 26px;
   }
 }
+
+/* P2-9 声音包导入前的授权确认勾选框 */
+.voice-auth-check {
+  width: 18px;
+  height: 18px;
+  accent-color: #f0603c;
+  cursor: pointer;
+}
