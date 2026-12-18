@@ -272,6 +272,11 @@
 | 豆包协议 E2E（本地 fake 火山方舟，**18 / 18**） | 透明立绘 5 次、照片 1 次重绘 + 5 批 = 6 次；请求 JSON/multipart 区分正确；sprite 1024×1280 / 20 格非空 / 无白色块；自定义 Base URL 指向本地 fake；401 只发 1 次 |
 | 原 OpenAI 兼容 E2E 回归 | ✅ **50 / 50**（接口类型切到 openai 的旧路径不退化） |
 | 真实豆包调用 | ❌ 未测（没有真实方舟 Key）；日志 `docs/log/2026-12-18-doubao-image-provider.md`，证据 `docs/testing/audits/2026-12-18-ai-sprite-doubao/` |
+## 九点十四、2026-12-18 控制中心样式细节
+
+| 事项 | 状态 |
+|---|---|
+| **品牌图标 / 顶栏 / 卡片** | 控制中心左上角换成芯宠应用图标；顶栏间距、导航项、窗口按钮、卡片边框过渡、卡片标题图标、按钮 SVG、外观大厅入口地球/外链图标与 URL pill 细节同步；分支 `feat/control-center-polish`，`typecheck` / 168 测试 / `build` 通过；不改 8-tab 结构 |
 
 ## 十、环境与约定（新人必看）
 
