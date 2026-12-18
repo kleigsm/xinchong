@@ -1,7 +1,7 @@
 # 2026-12-18 · 林予炫负责部分全量复审（任务板 11 项）
 
 - 审查人：林予炫（本轮为自审 / 复核）
-- 基线：`main` **2939465**（工作区干净；含最新控制中心导航 PR #126）
+- 基线：`main` **2939465**（工作区干净；含最新控制中心导航 PR #126）。合入本报告时 main 已到 **a5091fc**（#124 图标 / tray、#127 问题池新增、#128 本报告）；#127 新增的 6 条待修不改变本报告对 11 项的实测结论，但当前问题池已不是 0（见下）
 - 审查对象：`docs/BACKLOG.md` 中领取人为「林予炫」的 11 项，以及这些任务书里的验收条目
 - 验证对象：最新打包版 `D:\xinchong\dist\win-unpacked\XinChong.exe`（隔离 `userData` + CDP / 主进程 inspector）；NSIS 使用 `dist\XinChong-Setup-0.1.2.exe`
 - 原始证据：`docs/testing/audits/2026-12-18/`（JSON / 命令输出 / 崩溃日志）；截图另见下方
@@ -30,7 +30,7 @@
 | 岗位相关单测（12 个文件） | ✅ **12 files / 121 passed** | [`test-owned-verbose.txt`](../testing/audits/2026-12-18/test-owned-verbose.txt) |
 | `pnpm build` | ✅ 退出 0 | [`build.txt`](../testing/audits/2026-12-18/build.txt) |
 | `node scripts/check-backlog.mjs` | ✅ BACKLOG 138 行结构正常 | [`check-backlog.txt`](../testing/audits/2026-12-18/check-backlog.txt) |
-| `node scripts/issues.mjs` | 问题池 27 条 / 待修 0 条（只是脚本状态，不等于每条都已在当前 main 复测） | [`issues.txt`](../testing/audits/2026-12-18/issues.txt) |
+| `node scripts/issues.mjs` | 审查基线 2939465：27 条 / 待修 0 条；#127 合入后当前 main（a5091fc）：**33 条 / 待修 6 条**（BUG-028–033）；`issues.txt` 保存的是审查基线时的输出 | [`issues.txt`](../testing/audits/2026-12-18/issues.txt) |
 
 ## 逐项结论
 
@@ -95,7 +95,7 @@ t=455.7ms count=0
 - P2-12：未录 30 秒观察视频；本轮用 MutationObserver 抓到了眨眼（7.45s 时一次）、视线偏移、阴影开关、落地回弹事件与面板过渡；拖拽走的是 CDP 事件（不是真人鼠标，同之前 BUG-014 的限制）；「呼吸 / 轻微摇摆」的长期观感仍建议人眼过一遍。
 - P2-15：隔离 profile 路径不含用户名，家目录 / Bearer 等脱敏规则由 `redact.test.ts` 10 条单测覆盖；本轮额外用种入的 `apiKey`/`password` 实测 zip 不泄漏。
 - P3-6：使用现有 `dist/XinChong-Setup-0.1.2.exe`；该文件时间戳早于本轮最新导航改动，所以安装测试验证的是安装器行为，不验证安装包内含最新导航改动。
-- 本轮不重复审计他人任务（P2-16/P2-17、P3-3、P3-4 等）和系统托盘真实点击；问题池脚本当前显示待修 0 条，但不作为「全部历史 BUG 已在当前 main 复测」的替代。
+- 本轮不重复审计他人任务（P2-16/P2-17、P3-3、P3-4 等）和系统托盘真实点击。审查基线 2939465 时问题池脚本显示 27 条 / 待修 0 条；#127 合入后当前 main 为 **33 条 / 待修 6 条**（BUG-028–033，见 `docs/testing/issues.md`）；这些新条目不在本报告 11 项的复验范围内，也不作为「全部历史 BUG 已在当前 main 复测」的替代。
 
 ## 截图
 
