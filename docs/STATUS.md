@@ -1,6 +1,6 @@
 # 当前状态
 
-**最后更新：2026-12-18（BUG-028–033 清零 + 三项验收缺口修复）**
+**最后更新：2026-12-18（AI 雪碧图工作流：自备图像 Key + 透明立绘/照片重绘 → 一键雪碧图）**
 
 > 全项目唯一的进度快照。历史细节在 `docs/log/`，决策在 `docs/DECISIONS.md`。
 >
@@ -251,6 +251,18 @@
 |---|---|
 | **问题池 BUG-028–033** | 6 条全修：尺寸守卫（125% 误报 / 循环 setSize）、设置重渲染跳顶、控制中心被桌宠遮挡、拖后位置不保留、资源口径、main.log 轮转；详见 `docs/log/2026-12-18-bug-pool-028-033-and-acceptance-fixes.md` |
 | **P2-7 / P2-8 / P2-12 验收缺口** | P2-7 click 池用完接力 idleLong / stretch（15 连点不重复，真实三性格 15 click+5 drag 单测通过）；P2-8 改为 WebAudio 预热（mouseup→start 0.4–1.5ms，12 次）；P2-12 点击特效 220ms + delay ≤60ms（294.1ms 内清空）；`pnpm test` 19 files / 185 passed |
+
+## 九点十四、2026-12-18 AI 雪碧图工作流（自备图像 Key）
+
+| 事项 | 状态 |
+|---|---|
+| **工作流** | 「我的形象 → AI 生成雪碧图」页内 3 步：选图/配 Key → 预览确认 → 生成/导出。透明立绘直接 20 帧；照片先用 1 次调用重绘 Q 版角色并由用户确认，再生成 5 批 |
+| **协议 / Key** | 独立图像 API Key（`image-key.bin`，DPAPI），与聊天 Key 分开；支持 OpenAI 兼容 `POST {baseUrl}/images/edits`（multipart）/ `b64_json` 或 `url`；不绑定厂商 |
+| **调用 / 费用** | 照片成功路径 6 次（1 重绘 + 5 批）；透明立绘 5 批；每批自动重试 ≤1；自动硬上限 12；手动仅重试失败批并明确 +1 次；401/404 立即停止 |
+| **质量门** | 每批要求 2×2 白底四格 → flood-fill 抠底 / 透明直通 → 裁边/统一缩放/底部居中 → 拼 1024×1280 → 现有 L3 导入器校验 + 20 格非空；失败禁止导出/导入并保留上次成功结果 |
+| **隐私** | 默认 0 出网；`consent=false` 拒绝；隐私页新增图像 Key/AI 生成结果清除与「使用 AI 雪碧图时会发送什么」；原图/临时文件在成功、取消、放弃、关控制中心、退出时清掉；仅留最近一份成功结果 |
+| **验证** | `pnpm typecheck` ✅；`pnpm test` **22 files / 206 passed**（新增 AI 规格、像素抠图、provider 本地 HTTP、隐私网络状态）；AI sprite E2E 用 fake API **50 / 50**（照片/透明立绘、重试、取消、关窗、重启、导出、导入、隐私清除）；真实厂商调用未测（无 Key） |
+| **文档** | [`specs/ai-sprite-workflow.md`](specs/ai-sprite-workflow.md)、[`log/2026-12-18-ai-sprite-workflow.md`](log/2026-12-18-ai-sprite-workflow.md)、D-011（限定修订 D-006） |
 
 ## 十、环境与约定（新人必看）
 

@@ -1,5 +1,6 @@
 import type { Settings } from "./types";
 import type { PrivacyClearResult, PrivacyClearTarget, PrivacyReport } from "./privacy";
+import type { AiSpriteSourceKind, AiSpriteStatus } from "./ai-sprite";
 
 /** 设置窗口与主进程之间的接口定义（preload 暴露为 window.api） */
 
@@ -88,6 +89,37 @@ export interface SettingsApi {
   chatHistory(): Promise<ChatHistorySummary[]>;
   /** 聊天页：清空某个角色的对话；不传 key 就是全部清空 */
   chatClearHistory(key?: string): Promise<ChatHistorySummary[]>;
+  /** AI 雪碧图：工作流状态快照 + 最近成功结果 + Key 是否已配置 */
+  aiSpriteStatus(): Promise<AiSpriteStatus>;
+  /** 保存独立的图像 API Key（DPAPI 加密，与聊天 Key 分开） */
+  aiSpriteSaveKey(key: string): Promise<{ ok: boolean; error?: string }>;
+  aiSpriteClearKey(): Promise<boolean>;
+  /** 界面显示的 Key 掩码（只读） */
+  aiSpriteKeyHint(): Promise<string | null>;
+  /** 选一张透明立绘或照片；sourcePath 仅自动化测试用，界面走系统对话框 */
+  aiSpritePickSource(
+    kind: AiSpriteSourceKind,
+    sourcePath?: string,
+  ): Promise<{ ok: boolean; error?: string; canceled?: boolean }>;
+  /** 照片 → 角色立绘（1 次调用；consent 必须为 true 才发请求） */
+  aiSpriteRedraw(consent: boolean): Promise<{ ok: boolean; error?: string }>;
+  /** 确认确认后的角色立绘，解锁动画生成 */
+  aiSpriteConfirmCharacter(): Promise<{ ok: boolean; error?: string }>;
+  /** 生成 5 批 20 帧雪碧图（consent 必须为 true 才发请求） */
+  aiSpriteGenerate(consent: boolean): Promise<{ ok: boolean; error?: string }>;
+  /** 手动重试失败批次中的第一批（明确 +1 次调用） */
+  aiSpriteRetryFailed(): Promise<{ ok: boolean; error?: string }>;
+  /** 取消当前任务并清空临时文件（含原图）；不影响上次成功结果 */
+  aiSpriteCancel(): Promise<{ ok: boolean }>;
+  aiSpriteReset(): Promise<{ ok: boolean }>;
+  /** 预览：source = 当前上传原图；character = 角色立绘；sprite = 最近成功雪碧图 */
+  aiSpritePreview(kind: "source" | "character" | "sprite"): Promise<string | null>;
+  /** 导出最近成功雪碧图（系统保存对话框；用户可改目录和文件名） */
+  aiSpriteExport(exportPath?: string): Promise<{ ok: boolean; path?: string; error?: string; canceled?: boolean }>;
+  /** 一键导入并应用最近成功雪碧图（沿用现有 L3 导入流程） */
+  aiSpriteImportApply(): Promise<{ ok: boolean; id?: string; error?: string }>;
+  /** 主进程状态推送；返回取消订阅函数 */
+  onAiSpriteState(callback: (state: AiSpriteStatus) => void): () => void;
   /** 隐私页：清点本机实际存了什么（读文件系统，不是写死的文案） */
   privacyReport(): Promise<PrivacyReport>;
   /** 隐私页：清除本机数据 */

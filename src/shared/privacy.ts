@@ -15,6 +15,8 @@ export type PrivacyItemId =
   | "pets"
   | "voice-packs"
   | "chat-key"
+  | "image-key"
+  | "ai-sprites"
   | "chats"
   | "logs"
   | "runtime";
@@ -44,6 +46,12 @@ export interface PrivacyReport {
   items: PrivacyItem[];
   /** 是否已配置聊天 Key */
   hasKey: boolean;
+  /** 是否已配置独立的图像 API Key */
+  hasImageKey: boolean;
+  /** 图像服务的 host（只用于隐私页说明，不含 Key） */
+  imageProviderHost: string | null;
+  /** 是否留有 AI 成功结果（参考立绘 + 雪碧图） */
+  hasAiSpriteResult: boolean;
   /** 系统加密是否可用（不可用时 Key 存不下来） */
   encryptionAvailable: boolean;
   /** 是否在写运行日志 */
@@ -53,7 +61,15 @@ export interface PrivacyReport {
 }
 
 /** 能一键清除的目标 */
-export type PrivacyClearTarget = "chat-key" | "pets" | "voice-packs" | "chats" | "logs" | "all";
+export type PrivacyClearTarget =
+  | "chat-key"
+  | "image-key"
+  | "ai-sprites"
+  | "pets"
+  | "voice-packs"
+  | "chats"
+  | "logs"
+  | "all";
 
 export interface PrivacyClearResult {
   ok: boolean;
@@ -88,22 +104,43 @@ export function formatBytes(bytes: number): string {
  * 全项目唯一的出网点是聊天（api.deepseek.com），
  * 而聊天只有在用户自己填了 Key、并且主动说话时才会发生。
  */
-export function networkStatus(hasKey: boolean): {
+export function networkStatus(
+  hasKey: boolean,
+  image?: { hasKey: boolean; host: string | null },
+): {
   online: boolean;
   title: string;
   detail: string;
 } {
-  return hasKey
-    ? {
-        online: true,
-        title: "可能出网（仅在你主动说话时）",
-        detail: "你配置了聊天 Key。只有你在输入条里发那句话时，才会连接 api.deepseek.com。",
-      }
-    : {
-        online: false,
-        title: "完全离线",
-        detail: "没有配置聊天 Key，芯宠不会发出任何网络请求。",
-      };
+  const hasImageKey = image?.hasKey === true;
+  if (!hasKey && !hasImageKey) {
+    return {
+      online: false,
+      title: "完全离线",
+      detail: "没有配置聊天或图像 Key，芯宠不会发出任何网络请求。",
+    };
+  }
+
+  const host = image?.host ?? "你配置的图像服务";
+  if (hasKey && hasImageKey) {
+    return {
+      online: true,
+      title: "可能出网（仅在你主动聊天 / 生成时）",
+      detail: `你配置了聊天与图像 Key。只有你主动聊天时才会连接 api.deepseek.com，点击生成 AI 雪碧图时才会连接 ${host}。`,
+    };
+  }
+  if (hasImageKey) {
+    return {
+      online: true,
+      title: "可能出网（仅在你主动生成时）",
+      detail: `你配置了图像 Key。只有你点击生成 AI 雪碧图时，才会连接 ${host}。`,
+    };
+  }
+  return {
+    online: true,
+    title: "可能出网（仅在你主动说话时）",
+    detail: "你配置了聊天 Key。只有你在输入条里发那句话时，才会连接 api.deepseek.com。",
+  };
 }
 
 /** 清点结果的合计；主进程返回异常数据时不至于把界面算成 NaN */

@@ -15,6 +15,9 @@ import { clearChats } from "./chat-store";
 import { listPetIds, removePet } from "./pet-store";
 import { getSettings, resetAllSettings, updateSettings } from "./store";
 import { removeAllVoicePacks } from "./voice-store";
+import { clearImageKey, hasImageKey as hasStoredImageKey } from "./image-key";
+import { aiImageHost } from "../shared/ai-sprite";
+import { clearAiSpriteData } from "./ai-sprite";
 
 /**
  * 隐私页的数据清点与清除（P1-13）。
@@ -32,6 +35,8 @@ const KNOWN_ENTRIES = new Set([
   "pets",
   "voice-packs",
   "chat-key.bin",
+  "image-key.bin",
+  "ai-sprites",
   "chats.json",
   "main.log",
   "main.log.1",
@@ -189,6 +194,22 @@ export function collectPrivacyReport(): PrivacyReport {
     ),
     item(
       userData,
+      "image-key",
+      "图像 API Key",
+      "你为 AI 雪碧图配置的图像服务 Key，用 Windows DPAPI 加密保存；与聊天 Key 分开",
+      "image-key.bin",
+      true,
+    ),
+    item(
+      userData,
+      "ai-sprites",
+      "AI 生成的角色图",
+      "AI 雪碧图最近一次成功结果：透明角色参考立绘、雪碧图与少量元信息；不含原始照片",
+      "ai-sprites",
+      true,
+    ),
+    item(
+      userData,
       "chats",
       "对话记录",
       "你和桌宠聊过的内容，按形象分开保存在本地；可在「聊天」页清空",
@@ -228,6 +249,9 @@ export function collectPrivacyReport(): PrivacyReport {
     totalBytes: sumBytes(items),
     items,
     hasKey: hasChatKey(),
+    hasImageKey: hasStoredImageKey(),
+    imageProviderHost: aiImageHost(settings.aiImageBaseUrl),
+    hasAiSpriteResult: existsSync(join(userData, "ai-sprites", "current", "sprite.png")),
     encryptionAvailable: isEncryptionAvailable(),
     logsEnabled: settings.privacyLogs !== false,
     packaged: app.isPackaged,
@@ -264,6 +288,15 @@ export function clearPrivacyData(target: PrivacyClearTarget): PrivacyClearResult
 
   if (target === "chat-key" || target === "all") {
     if (clearChatKey()) cleared.push("chat-key");
+  }
+
+  if (target === "image-key" || target === "all") {
+    if (clearImageKey()) cleared.push("image-key");
+  }
+
+  if (target === "ai-sprites" || target === "all") {
+    clearAiSpriteData();
+    cleared.push("ai-sprites");
   }
 
   // 对话记录也属于"聊天"这一块：一键清除要一起带走（P2-10）

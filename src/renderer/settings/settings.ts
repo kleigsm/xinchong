@@ -12,6 +12,7 @@ import {
   type NavKey,
 } from "./keyboard";
 import { HALL_URL } from "../../shared/constants";
+import { aiSpriteBatch, normalizeAiBaseUrl, type AiSpriteStatus } from "../../shared/ai-sprite";
 
 import shySheet from "../assets/pet-shy.png";
 import cheerfulSheet from "../assets/pet-cheerful.png";
@@ -40,6 +41,9 @@ let pets: PetListItem[] = [];
 let personalities: PersonalityInfo[] = [];
 let systemInfo: SystemInfo | null = null;
 let currentPage: Page = "pets";
+let aiSprite: AiSpriteStatus | null = null;
+let aiKeyHint: string | null = null;
+let aiNote = "";
 
 const content = document.getElementById("content") as HTMLElement;
 const navVersion = document.getElementById("nav-version") as HTMLElement;
@@ -343,8 +347,313 @@ function chatMeta(key: string, counts: Map<string, number>): string {
     </div>`;
 }
 
+/* ---------------- AI 雪碧图工作流 ---------------- */
+
+function aiPreviewHtml(kind: "source" | "character" | "sprite", label: string): string {
+  return `<div class="ai-preview-wrap">
+    <img class="ai-preview" data-ai-preview="${kind}" alt="${esc(label)}" />
+    <span>${esc(label)}</span>
+  </div>`;
+}
+
+async function hydrateAiPreviews(): Promise<void> {
+  const imgs = Array.from(document.querySelectorAll<HTMLImageElement>("img[data-ai-preview]"));
+  for (const img of imgs) {
+    const kind = img.dataset.aiPreview as "source" | "character" | "sprite";
+    const url = await window.api.aiSpritePreview(kind);
+    if (!document.body.contains(img)) continue;
+    const wrap = img.closest(".ai-preview-wrap") as HTMLElement | null;
+    if (url) {
+      img.src = url;
+      wrap?.classList.remove("ai-preview-missing");
+    } else {
+      img.removeAttribute("src");
+      wrap?.classList.add("ai-preview-missing");
+    }
+  }
+}
+
+function aiSpriteDynamicHtml(): string {
+  if (!aiSprite) return "";
+  const t = aiSprite.task;
+  const r = aiSprite.result;
+  const step =
+    t.stage === "generating" || t.stage === "ready" || (t.stage === "failed" && aiSprite.hasCharacter)
+      ? 3
+      : t.stage === "redrawing" || t.stage === "character-ready" || t.stage === "character-confirmed"
+        ? 2
+        : 1;
+  const stepClass = (n: number): string => (n === step ? "active" : n < step ? "done" : "");
+  let out = `<div class="ai-steps">
+    <span class="ai-step ${stepClass(1)}"><b>1</b> 选图 · 配 Key</span>
+    <span class="ai-step ${stepClass(2)}"><b>2</b> 预览 · 确认角色</span>
+    <span class="ai-step ${stepClass(3)}"><b>3</b> 生成 · 导出</span>
+  </div>`;
+  if (aiNote) out += `<div class="ai-note">${esc(aiNote)}</div>`;
+  if (t.error) out += `<div class="ai-error">${esc(t.error)}</div>`;
+
+  const progress = (): string => {
+    const pct = t.progress.total > 0 ? Math.round((t.progress.done / t.progress.total) * 100) : 0;
+    return `<div class="ai-progress">
+      <div class="ai-progress-track"><div class="ai-progress-fill" style="width:${pct}%"></div></div>
+      <div class="ai-meta">${esc(t.progress.label || "准备中…")} · ${t.progress.done}/${t.progress.total} 批 · 已调用 ${t.usedCalls} 次（自动上限 ${t.maxCalls} 次）</div>
+    </div>`;
+  };
+  const pickButtons = `<div class="ai-actions">
+    <button class="btn small" data-action="ai-pick-illustration">选择透明立绘（PNG）</button>
+    <button class="btn small" data-action="ai-pick-photo">选择照片（自动抠图 + 重绘）</button>
+  </div>`;
+  const cancelButton = `<div class="ai-actions"><button class="btn small danger" data-action="ai-cancel">取消并清理临时文件</button></div>`;
+  const resultBlock = (): string => {
+    if (!r) return "";
+    const date = new Date(r.createdAt);
+    const when = Number.isNaN(date.getTime()) ? r.createdAt : date.toLocaleString("zh-CN", { hour12: false });
+    return `${aiPreviewHtml("sprite", "雪碧图预览（4 列 × 5 行 / 1024×1280 / 透明 PNG）")}
+      <div class="ai-meta">最近成功结果 · ${esc(when)} · 模型 ${esc(r.model)} · 来源 ${r.sourceKind === "photo" ? "照片重绘" : "透明立绘"}</div>`;
+  };
+  const resultActions = `<div class="ai-actions">
+    <button class="btn small primary" data-action="ai-export">导出 PNG…</button>
+    <button class="btn small" data-action="ai-import-apply">导入并应用</button>
+  </div>`;
+
+  if (t.stage === "idle") {
+    out += `<p class="hint">上传一张透明底立绘，或者一张单主体照片。照片会先用 AI 重绘成 Q 版角色立绘，由你确认后再生成动画。</p>`;
+    if (r) {
+      out += resultBlock() + resultActions;
+      out += `<p class="hint">想再做一张？选择新图片会开始新任务；在上方保存新的成功结果之前，上一张仍会保留。</p>`;
+    } else {
+      out += `<p class="hint">还没有生成结果。先在上方填好 Base URL、模型、图像 Key，再选择图片。</p>`;
+    }
+    out += pickButtons;
+    return out;
+  }
+
+  if (t.stage === "source-ready") {
+    out += aiPreviewHtml("source", t.sourceKind === "photo" ? "你选择的照片（仅临时保存在本机）" : "透明立绘（直接作为参考图）");
+    if (t.sourceKind === "photo") {
+      out += `<p class="hint">AI 会先用 1 次调用把照片重绘成透明底 Q 版角色立绘（失败自动重试 1 次）；这一步产出的立绘需要你确认，才会继续生成 20 帧。</p>`;
+      out += `<div class="ai-actions"><button class="btn primary" data-action="ai-redraw">开始重绘角色（1 次调用）</button></div>`;
+    } else {
+      out += `<p class="hint">透明立绘直接作为角色参考图，跳过照片重绘。将生成 5 批（待机 8 帧 + 点击 4 + 拖拽 4 + 睡觉 4 = 20 帧），预计 5 次调用。</p>`;
+      out += `<div class="ai-actions"><button class="btn primary" data-action="ai-generate">生成 20 帧雪碧图（5 批）</button></div>`;
+    }
+    out += `<p class="hint">文件：${esc(t.sourceName ?? "")}。开始前请确认已勾选上方的「同意发送」并保存好图像 API 配置。</p>`;
+    out += pickButtons;
+    return out;
+  }
+
+  if (t.stage === "redrawing") {
+    out += aiPreviewHtml("source", "你选择的照片（仅临时保存在本机）");
+    out += progress() + cancelButton;
+    return out;
+  }
+
+  if (t.stage === "character-ready") {
+    out += aiPreviewHtml("character", "AI 重绘的角色立绘（请确认）");
+    out += `<p class="hint">这是从照片重绘的 Q 版贴纸角色。确认后才会为它生成 20 帧雪碧图；若不满意可以「换一张」，会再调用 1 次重绘。</p>`;
+    out += `<div class="ai-actions">
+      <button class="btn primary" data-action="ai-confirm-character">确认这张角色立绘</button>
+      <button class="btn small" data-action="ai-redraw">换一张（再调用 1 次）</button>
+      <button class="btn small danger" data-action="ai-cancel">取消</button>
+    </div>`;
+    return out;
+  }
+
+  if (t.stage === "character-confirmed") {
+    out += aiPreviewHtml("character", "已确认的角色立绘");
+    out += `<p class="hint">接下来会生成 5 批（待机 8 帧 + 点击 4 + 拖拽 4 + 睡觉 4 = 20 帧），预计 5 次调用、生成 4 列 × 5 行 / 每格 256px 的透明雪碧图。生成中可取消，取消会清掉本次临时文件。</p>`;
+    out += `<div class="ai-actions">
+      <button class="btn primary" data-action="ai-generate">生成 20 帧雪碧图（5 批）</button>
+      <button class="btn small danger" data-action="ai-cancel">取消</button>
+    </div>`;
+    return out;
+  }
+
+  if (t.stage === "generating") {
+    out += aiSprite.hasCharacter
+      ? aiPreviewHtml("character", "正在生成动画的角色立绘")
+      : aiPreviewHtml("source", "正在生成动画的立绘");
+    out += progress() + cancelButton;
+    return out;
+  }
+
+  if (t.stage === "ready") {
+    out += resultBlock();
+    out += `<p class="hint">雪碧图已通过现有导入器校验，并保存为最近一次成功结果（跨重启保留）。你可以导出 PNG，或直接导入并应用为当前桌宠。</p>`;
+    out += resultActions;
+    out += `<div class="ai-actions"><button class="btn small" data-action="ai-reset">再做一个</button></div>`;
+    return out;
+  }
+
+  // stage === "failed"
+  if (aiSprite.hasCharacter) out += aiPreviewHtml("character", "角色立绘");
+  else out += aiPreviewHtml("source", "你选择的图片");
+  out += progress();
+  if (t.failedBatches.length > 0) {
+    const next = aiSpriteBatch(t.failedBatches[0]);
+    const labels = t.failedBatches.map((id) => aiSpriteBatch(id).label).join("、");
+    out += `<p class="hint">还有 ${t.failedBatches.length} 批未完成：${esc(labels)}。已成功的批次不会重跑。</p>`;
+    out += `<div class="ai-actions">
+      <button class="btn primary" data-action="ai-retry-failed">重试「${esc(next.label)}」· 会再调用 1 次</button>
+      <button class="btn small danger" data-action="ai-reset">放弃本次任务</button>
+    </div>`;
+  } else if (t.sourceKind === "photo" && !aiSprite.hasCharacter) {
+    out += `<p class="hint">角色重绘还没有成功。可以再试一次（最多再自动调用 2 次），或放弃本次任务重新选图。</p>`;
+    out += `<div class="ai-actions">
+      <button class="btn primary" data-action="ai-redraw">重试照片重绘</button>
+      <button class="btn small danger" data-action="ai-reset">放弃本次任务</button>
+    </div>`;
+  } else if (aiSprite.hasCharacter) {
+    out += `<p class="hint">可以重新生成雪碧图（新一轮自动调用，最多 12 次），或放弃本次任务重新选图。</p>`;
+    out += `<div class="ai-actions">
+      <button class="btn primary" data-action="ai-generate">重新生成雪碧图</button>
+      <button class="btn small danger" data-action="ai-reset">放弃本次任务</button>
+    </div>`;
+  } else {
+    out += `<div class="ai-actions"><button class="btn small danger" data-action="ai-reset">放弃本次任务</button></div>`;
+  }
+  return out;
+}
+
+function updateAiSpriteDynamic(): void {
+  if (currentPage !== "pets") return;
+  const box = document.getElementById("ai-sprite-dynamic");
+  if (!box) return;
+  box.innerHTML = aiSpriteDynamicHtml();
+  void hydrateAiPreviews();
+}
+
+function aiConsentChecked(): boolean {
+  return Boolean((document.getElementById("ai-consent") as HTMLInputElement | null)?.checked);
+}
+
+async function syncAiSprite(): Promise<void> {
+  aiSprite = await window.api.aiSpriteStatus();
+  updateAiSpriteDynamic();
+}
+
+async function saveAiConfig(): Promise<void> {
+  const baseEl = document.getElementById("ai-base-url") as HTMLInputElement | null;
+  const modelEl = document.getElementById("ai-model-input") as HTMLInputElement | null;
+  const keyEl = document.getElementById("ai-image-key") as HTMLInputElement | null;
+  const baseUrl = normalizeAiBaseUrl(baseEl?.value ?? "");
+  const model = (modelEl?.value ?? "").trim();
+  const key = (keyEl?.value ?? "").trim();
+  try {
+    settings = await window.api.patchSettings({ aiImageBaseUrl: baseUrl, aiImageModel: model });
+  } catch (error) {
+    aiNote = `保存图像 API 配置失败：${String(error).slice(0, 160)}`;
+    updateAiSpriteDynamic();
+    return;
+  }
+  if (key) {
+    const saved = await window.api.aiSpriteSaveKey(key);
+    if (!saved.ok) {
+      aiNote = saved.error ?? "保存图像 API Key 失败";
+      updateAiSpriteDynamic();
+      return;
+    }
+    aiNote = "图像 API 配置已保存；Key 已用 Windows DPAPI 加密保存，与聊天 Key 分开。";
+  } else {
+    aiNote = "图像 API 配置已保存。";
+  }
+  await reload();
+}
+
+async function pickAiSource(kind: "illustration" | "photo"): Promise<void> {
+  aiNote = "";
+  const res = await window.api.aiSpritePickSource(kind);
+  if (!res.ok) {
+    if (!res.canceled) {
+      aiNote = res.error ?? "选择图片失败";
+      updateAiSpriteDynamic();
+    }
+    return;
+  }
+  await syncAiSprite();
+}
+
+async function startAiRedraw(): Promise<void> {
+  if (!aiConsentChecked()) {
+    aiNote = "请先勾选上面的「同意发送」：重绘会把照片发送给你填写的图像服务商。";
+    updateAiSpriteDynamic();
+    return;
+  }
+  aiNote = "";
+  const res = await window.api.aiSpriteRedraw(true);
+  if (!res.ok) aiNote = res.error ?? "无法开始重绘";
+  await syncAiSprite();
+}
+
+async function startAiGenerate(): Promise<void> {
+  if (!aiConsentChecked()) {
+    aiNote = "请先勾选上面的「同意发送」：生成时会把参考立绘发送给你填写的图像服务商。";
+    updateAiSpriteDynamic();
+    return;
+  }
+  aiNote = "";
+  const res = await window.api.aiSpriteGenerate(true);
+  if (!res.ok) aiNote = res.error ?? "无法开始生成";
+  await syncAiSprite();
+}
+
+async function confirmAiCharacter(): Promise<void> {
+  aiNote = "";
+  const res = await window.api.aiSpriteConfirmCharacter();
+  if (!res.ok) aiNote = res.error ?? "无法确认角色立绘";
+  await syncAiSprite();
+}
+
+async function retryAiFailed(): Promise<void> {
+  aiNote = "";
+  const res = await window.api.aiSpriteRetryFailed();
+  if (!res.ok) aiNote = res.error ?? "无法重试";
+  await syncAiSprite();
+}
+
+async function cancelAiTask(): Promise<void> {
+  await window.api.aiSpriteCancel();
+  aiNote = "已取消当前任务，临时文件（含原图）已删除。";
+  await syncAiSprite();
+}
+
+async function resetAiTask(): Promise<void> {
+  await window.api.aiSpriteReset();
+  aiNote = "已放弃本次任务并清空临时文件；最近成功结果仍保留。";
+  await syncAiSprite();
+}
+
+async function exportAiSprite(): Promise<void> {
+  aiNote = "";
+  const res = await window.api.aiSpriteExport();
+  if (res.ok) aiNote = `已导出雪碧图 PNG：${res.path ?? ""}`;
+  else if (!res.canceled) aiNote = res.error ?? "导出失败";
+  updateAiSpriteDynamic();
+}
+
+async function importAiSprite(): Promise<void> {
+  aiNote = "";
+  const res = await window.api.aiSpriteImportApply();
+  if (res.ok) {
+    aiNote = "已导入并应用为当前桌宠（默认台词、当前音色）。";
+    await reload();
+  } else {
+    aiNote = res.error ?? "导入失败";
+    updateAiSpriteDynamic();
+  }
+}
+
+async function clearAiImageKey(): Promise<void> {
+  const yes = await window.api.confirm("清除图像 API Key？", "只会删除 AI 雪碧图用的图像 Key，不影响聊天 Key 和已生成的角色。");
+  if (!yes) return;
+  await window.api.aiSpriteClearKey();
+  aiNote = "图像 API Key 已清除。";
+  await reload();
+}
+
 async function pagePets(): Promise<string> {
   const chatCounts = chatCountMap(await window.api.chatHistory());
+  [aiSprite, aiKeyHint] = await Promise.all([window.api.aiSpriteStatus(), window.api.aiSpriteKeyHint()]);
   const cards = pets.length
     ? `<div class="pet-grid">${pets
         .map(
@@ -364,9 +673,31 @@ async function pagePets(): Promise<string> {
         .join("")}</div>`
     : `<div class="empty">还没有导入自己的角色<br />用一张画就能做出一只专属桌宠</div>`;
 
+  const aiConfig = `<p class="ai-intro">上传透明立绘，或让 AI 把单张照片重绘成 Q 版角色；确认后生成 <strong>4 列 × 5 行、每格 256px、共 20 帧</strong>的透明雪碧图。支持透明立绘和单主体照片（人或一只宠物）。</p>
+    <div class="ai-provider-grid">
+      <label class="ai-field"><span>Base URL</span>
+        <input id="ai-base-url" type="url" spellcheck="false" autocomplete="off" placeholder="https://…/v1" value="${esc(settings.aiImageBaseUrl)}" />
+      </label>
+      <label class="ai-field"><span>模型</span>
+        <input id="ai-model-input" type="text" spellcheck="false" autocomplete="off" placeholder="例如 gpt-image-1" value="${esc(settings.aiImageModel)}" />
+      </label>
+      <label class="ai-field"><span>图像 API Key <em class="ai-key-tag">${aiSprite.hasKey ? `已保存 ${esc(aiKeyHint ?? "")}` : "未配置"}</em></span>
+        <input id="ai-image-key" type="password" spellcheck="false" autocomplete="new-password" placeholder="${aiSprite.hasKey ? "已保存；留空表示保持不变" : "只保存在本机（DPAPI 加密）"}" />
+      </label>
+    </div>
+    <div class="ai-actions">
+      <button class="btn small" data-action="ai-save-config">保存图像 API 配置</button>
+      ${aiSprite.hasKey ? `<button class="btn small danger" data-action="ai-clear-key">清除图像 Key</button>` : ""}
+      <span class="hint">只支持 OpenAI 兼容 Images API：<span class="mono">POST 你的 Base URL + /images/edits</span>。不兼容的厂商会明确报错；API 费用由你的图像账号承担。</span>
+    </div>
+    <label class="ai-consent"><input type="checkbox" id="ai-consent" />
+      <span>我知道：点击「重绘 / 生成」时，会把当前照片或立绘发送给上面填写的图像服务商（受其隐私政策约束）；只有我主动点击时才会联网。上传前请确认是本人或已获授权的单主体图片。</span>
+    </label>
+    <div id="ai-sprite-dynamic" class="ai-dynamic">${aiSpriteDynamicHtml()}</div>`;
+
   return `
     <h2 class="page-title">角色</h2>
-    <p class="page-sub">图片只在本地处理，不会上传。</p>
+    <p class="page-sub">普通导入的图片只在本地处理；只有你在「AI 生成雪碧图」里主动勾选同意并点击开始，才会把图片发送给你配置的图像服务商。</p>
 
     ${card("我的角色", "★", cards)}
 
@@ -388,7 +719,9 @@ async function pagePets(): Promise<string> {
           `<button class="btn" data-action="export-template">下载模板…</button>`,
           "含示例图、配置示例和绘制说明",
         ),
-    )}`;
+    )}
+
+    ${card("AI 生成雪碧图", "✦", aiConfig)}`;
 }
 
 async function pagePersonality(): Promise<string> {
@@ -1061,11 +1394,12 @@ function privacyPathLabel(relative: string): string {
 async function pagePrivacy(): Promise<string> {
   // 清单来自主进程的实时扫描，不是写死的文案：删完再打开，数字会真的变小
   const report = await window.api.privacyReport();
-  const network = networkStatus(report.hasKey);
+  const network = networkStatus(report.hasKey, { hasKey: report.hasImageKey, host: report.imageProviderHost });
 
   const badges = `
     <div class="pbadges">
-      <span class="pbadge">图片不上传</span>
+      <span class="pbadge">图片默认不上传</span>
+      <span class="pbadge">AI 生图需主动同意</span>
       <span class="pbadge">聊天默认关闭</span>
       <span class="pbadge">无账号 / 无遥测</span>
       <span class="pbadge ${network.online ? "warn" : "safe"}">${network.online ? "可能出网" : "完全离线"}</span>
@@ -1100,7 +1434,7 @@ async function pagePrivacy(): Promise<string> {
     .join("");
 
   const noSendList = [
-    "导入的立绘 / 雪碧图",
+    "导入的立绘 / 雪碧图（聊天不会发送）",
     "麦克风、摄像头、屏幕截图",
     "角色名、设置项、文件路径",
     "使用统计、崩溃上报、设备信息",
@@ -1121,8 +1455,8 @@ async function pagePrivacy(): Promise<string> {
       "一句话",
       "🔒",
       `<div class="note">
-        芯宠没有账号、没有云同步、没有数据上报。图片、角色、设置只待在这台电脑上，
-        聊天 Key 用 Windows 系统加密保存。<strong>整份代码开源</strong>，可以自己审计。
+        芯宠没有账号、没有云同步、没有数据上报。除你在「AI 生成雪碧图」里主动发送图片外，图片、角色、设置只待在这台电脑上。
+        聊天 Key 与图像 Key 都用 Windows 系统加密、分字段保存。<strong>整份代码开源</strong>，可以自己审计。
       </div>
       ${badges}
       <div class="privacy-net ${network.online ? "warn" : "safe"}">
@@ -1169,6 +1503,22 @@ async function pagePrivacy(): Promise<string> {
     )}
 
     ${card(
+      "使用 AI 雪碧图时会发送什么",
+      "✦",
+      `<div class="note">
+        默认完全不上传图片。<strong>只有</strong>你在「我的形象 → AI 生成雪碧图」里保存了图像 Key、勾选同意并点击「重绘 / 生成」，
+        才会把当前上传的照片或透明立绘、参考立绘和提示词发送给下面这个主机：
+        <span class="mono">${esc(report.imageProviderHost ?? "（尚未填写 Base URL）")}</span>。
+        该主机由你填写的 Base URL 决定，不是芯宠的项目服务器；请求会带上你的图像 API Key（Authorization 头），受该服务商隐私政策约束。
+      </div>
+      <div class="privacy-foot">
+        不会发送：聊天 Key、对话记录、其它角色图片、麦克风 / 摄像头 / 屏幕截图、使用统计。
+        图片只在你主动点击时发送；关闭「AI 雪碧图」任务 / 控制中心会停止后续请求并删除本次临时文件。
+        上传前请确认你对照片或立绘有使用权，只使用单一主体的本人或已获授权照片。
+      </div>`,
+    )}
+
+    ${card(
       "运行日志",
       "◷",
       row(
@@ -1184,7 +1534,7 @@ async function pagePrivacy(): Promise<string> {
       "清除数据",
       "⌫",
       `<div class="note">
-        清单里每一项右侧的「清除」只删那一项；下面这个按钮会把聊天 Key、导入的角色、运行日志和所有设置一起清掉。
+        清单里每一项右侧的「清除」只删那一项；下面这个按钮会把聊天 Key、图像 Key、AI 生成的角色图、导入的角色、运行日志和所有设置一起清掉。
       </div>
       <div id="privacy-result" class="privacy-result"></div>
       ${clearAllButton}
@@ -1199,10 +1549,10 @@ async function pagePrivacy(): Promise<string> {
       "✦",
       `<ul class="promise-list">
         <li><strong>数据最小化</strong>：只留功能必需的东西，不要账号、手机号、设备指纹。</li>
-        <li><strong>本地优先</strong>：图片只在内存里播放，从不离开这台电脑。</li>
-        <li><strong>加密存储</strong>：聊天 Key 走 Windows DPAPI，只有当前 Windows 账户能解开。</li>
+        <li><strong>本地优先</strong>：普通导入的图片只在本地处理，不会离开这台电脑；只有你主动同意 AI 雪碧图时，当前图片才会发送给你填写的图像服务商。</li>
+        <li><strong>加密存储</strong>：聊天 Key 与图像 Key 分别走 Windows DPAPI，只有当前 Windows 账户能解开。</li>
         <li><strong>可撤回</strong>：任何一项都能在上面删掉，不需要卸载重装。</li>
-        <li><strong>可审计</strong>：出网点只有 <span class="mono">api.deepseek.com</span> 一处，源码在 GitHub 上。</li>
+        <li><strong>可审计</strong>：出网点只有主动聊天时的 <span class="mono">api.deepseek.com</span>，以及你主动生成 AI 雪碧图时填写的图像服务主机；源码在 GitHub 上。</li>
       </ul>`,
     )}`;
 }
@@ -1413,6 +1763,7 @@ async function render(page: Page): Promise<void> {
   content.innerHTML = await renderers[page]();
   content.scrollTop = keepScrollTop;
   if (page === "appearance") requestAnimationFrame(drawGlowPetCanvas);
+  if (page === "pets") void hydrateAiPreviews();
   // 切页打一行：排查键盘导航/深链问题时有据可查（控制台会转发到主进程日志）
   console.log(`[settings] page=${page}`);
 }
@@ -1436,6 +1787,8 @@ const CLEAR_LABELS: Record<string, string> = {
   pets: "角色",
   "voice-packs": "声音包",
   "chat-key": "聊天 Key",
+  "image-key": "图像 API Key",
+  "ai-sprites": "AI 生成的角色图",
   chats: "对话记录",
   logs: "运行日志",
   runtime: "运行时文件",
@@ -1458,6 +1811,14 @@ async function clearPrivacy(target: PrivacyClearTarget): Promise<void> {
       title: "清除聊天 Key？",
       detail: "桌宠会改回内置台词，聊天功能随之关闭；之后可以重新填。",
     },
+    "image-key": {
+      title: "清除图像 API Key？",
+      detail: "只会删除 AI 雪碧图用的图像 Key，不影响聊天 Key、已生成的结果和导入的角色。",
+    },
+    "ai-sprites": {
+      title: "清除 AI 生成的角色图？",
+      detail: "会删除最近一次的透明角色立绘、雪碧图和生成信息，无法恢复；不影响已导入并应用的角色，也不影响图像 Key。进行中的 AI 任务会被取消并清掉临时文件。",
+    },
     pets: {
       title: `删除全部导入的角色（${pets.length} 个）？`,
       detail: "角色图片和配置会从本机删除，无法恢复。",
@@ -1476,7 +1837,7 @@ async function clearPrivacy(target: PrivacyClearTarget): Promise<void> {
     },
     all: {
       title: "清除全部本机数据？",
-      detail: "聊天 Key、对话记录、导入的角色、运行日志、所有设置都会被删除，无法恢复。",
+      detail: "聊天 Key、图像 Key、AI 生成的角色图、对话记录、导入的角色、运行日志、所有设置都会被删除，无法恢复。",
     },
   };
 
@@ -1680,6 +2041,19 @@ function bindEvents(): void {
       const mode = action === "import-l2" ? "l2" : "l3";
       void window.api.importPet(mode).then(() => reload());
     }
+
+    if (action === "ai-save-config") void saveAiConfig();
+    if (action === "ai-clear-key") void clearAiImageKey();
+    if (action === "ai-pick-illustration") void pickAiSource("illustration");
+    if (action === "ai-pick-photo") void pickAiSource("photo");
+    if (action === "ai-redraw") void startAiRedraw();
+    if (action === "ai-confirm-character") void confirmAiCharacter();
+    if (action === "ai-generate") void startAiGenerate();
+    if (action === "ai-retry-failed") void retryAiFailed();
+    if (action === "ai-cancel") void cancelAiTask();
+    if (action === "ai-reset") void resetAiTask();
+    if (action === "ai-export") void exportAiSprite();
+    if (action === "ai-import-apply") void importAiSprite();
 
     if (action === "export-template") void window.api.exportTemplate();
     if (action === "open-userdata") void window.api.openUserData();
@@ -1896,6 +2270,10 @@ function startRename(id: string): void {
 }
 
 async function main(): Promise<void> {
+  window.api.onAiSpriteState((state) => {
+    aiSprite = state;
+    updateAiSpriteDynamic();
+  });
   bindEvents();
   await refresh();
   systemInfo = await window.api.getSystemInfo();

@@ -17,6 +17,7 @@ import { setLogWriteEnabled } from "./logging";
 import { HALL_URL } from "../shared/constants";
 import { clearPrivacyData, collectPrivacyReport } from "./privacy";
 import { exportDiagnosticBundle } from "./diagnostic-bundle";
+import { registerAiSpriteApi } from "./ai-sprite";
 import type { PrivacyClearTarget } from "../shared/privacy";
 import {
   cancelSoundPack,
@@ -231,6 +232,9 @@ export function registerSettingsApi(getWindow: () => BrowserWindow | null): void
       presenceShadow: true,
       presencePanelMotion: true,
       privacyLogs: true,
+      // AI 雪碧图：恢复默认设置同时清掉图像 API 配置（Key 仍在单独的清理项）
+      aiImageBaseUrl: "",
+      aiImageModel: "",
     });
     setLogWriteEnabled(true);
     const next = getSettings();
@@ -482,4 +486,7 @@ export function registerSettingsApi(getWindow: () => BrowserWindow | null): void
 
     return result;
   });
+
+  // AI 雪碧图工作流（独立图像 Key / OpenAI 兼容 Images API）
+  registerAiSpriteApi(getWindow);
 }

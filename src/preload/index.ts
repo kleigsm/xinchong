@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from "electron";
 import type { PetApi, Point, QuickPanelApi, Settings, UserPetPayload } from "../shared/types";
 import type { SoundName } from "../shared/pet-pack";
 import type { PrivacyClearTarget } from "../shared/privacy";
+import type { AiSpriteStatus } from "../shared/ai-sprite";
 
 /**
  * 只暴露必要的方法，渲染进程拿不到 Node。
@@ -94,6 +95,28 @@ const settingsApi = {
   chatHasKey: () => ipcRenderer.invoke("api:chat:hasKey"),
   chatHistory: () => ipcRenderer.invoke("api:chat:history"),
   chatClearHistory: (key?: string) => ipcRenderer.invoke("api:chat:history:clear", key),
+  aiSpriteStatus: () => ipcRenderer.invoke("api:ai-sprite:status"),
+  aiSpriteSaveKey: (key: string) => ipcRenderer.invoke("api:ai-sprite:save-key", key),
+  aiSpriteClearKey: () => ipcRenderer.invoke("api:ai-sprite:clear-key"),
+  aiSpriteKeyHint: () => ipcRenderer.invoke("api:ai-sprite:key-hint"),
+  aiSpritePickSource: (kind: "illustration" | "photo", sourcePath?: string) =>
+    ipcRenderer.invoke("api:ai-sprite:pick-source", kind, sourcePath),
+  aiSpriteRedraw: (consent: boolean) => ipcRenderer.invoke("api:ai-sprite:redraw", consent),
+  aiSpriteConfirmCharacter: () => ipcRenderer.invoke("api:ai-sprite:confirm-character"),
+  aiSpriteGenerate: (consent: boolean) => ipcRenderer.invoke("api:ai-sprite:generate", consent),
+  aiSpriteRetryFailed: () => ipcRenderer.invoke("api:ai-sprite:retry-failed"),
+  aiSpriteCancel: () => ipcRenderer.invoke("api:ai-sprite:cancel"),
+  aiSpriteReset: () => ipcRenderer.invoke("api:ai-sprite:reset"),
+  aiSpritePreview: (kind: "source" | "character" | "sprite") => ipcRenderer.invoke("api:ai-sprite:preview", kind),
+  aiSpriteExport: (exportPath?: string) => ipcRenderer.invoke("api:ai-sprite:export", exportPath),
+  aiSpriteImportApply: () => ipcRenderer.invoke("api:ai-sprite:import-apply"),
+  onAiSpriteState: (callback: (state: AiSpriteStatus) => void) => {
+    const listener = (_event: unknown, state: AiSpriteStatus): void => callback(state);
+    ipcRenderer.on("ai-sprite:state", listener);
+    return () => {
+      ipcRenderer.removeListener("ai-sprite:state", listener);
+    };
+  },
   soundPacks: () => ipcRenderer.invoke("api:sounds:packs"),
   soundImport: (dir?: string) => ipcRenderer.invoke("api:sounds:import", dir),
   soundImportCommit: (token: string) => ipcRenderer.invoke("api:sounds:import:commit", token),

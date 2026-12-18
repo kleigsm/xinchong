@@ -25,8 +25,9 @@ export async function importFromPath(
   win: BrowserWindow,
   filePath: string,
   mode: ImportMode = "l3",
+  displayNameOverride?: string,
 ): Promise<{ ok: boolean; id?: string; error?: string }> {
-  const displayName = basename(filePath, extname(filePath));
+  const displayName = displayNameOverride?.trim() || basename(filePath, extname(filePath));
   const id = sanitizePetId(displayName);
 
   const result: ImportResult =
