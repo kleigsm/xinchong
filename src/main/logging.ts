@@ -1,6 +1,7 @@
 import { app } from "electron";
-import { appendFileSync, mkdirSync } from "node:fs";
+import { appendFileSync, mkdirSync, renameSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { shouldRotateLog } from "./log-rotation";
 
 /**
  * 打包版的日志落盘（原本写在 main/index.ts 里，P1-13 抽出来给隐私页控制）。
@@ -36,7 +37,24 @@ export function setupLogging(): void {
       const dir = app.getPath("userData");
       mkdirSync(dir, { recursive: true });
       const line = `${new Date().toISOString()} [${level}] ${args.map(String).join(" ")}\n`;
-      appendFileSync(join(dir, "main.log"), line);
+      const path = join(dir, "main.log");
+      // BUG-033：主日志上限 1MB，超限把旧文件轮转成 main.log.1（只留一代）。
+      let currentBytes = 0;
+      try {
+        currentBytes = statSync(path).size;
+      } catch {
+        // 还没有日志文件：第一次写，不需要轮转
+      }
+      if (shouldRotateLog(currentBytes, Buffer.byteLength(line))) {
+        const rotated = join(dir, "main.log.1");
+        try {
+          rmSync(rotated, { force: true });
+          renameSync(path, rotated);
+        } catch {
+          // 轮转失败也不能阻断日志写入
+        }
+      }
+      appendFileSync(path, line);
     } catch {
       // 日志失败不能影响主流程
     }

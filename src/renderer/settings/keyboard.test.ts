@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { escapeAction, nextNavIndex, shouldUseHighContrast } from "./keyboard";
+import { escapeAction, nextNavIndex, scrollTopAfterRender, shouldUseHighContrast } from "./keyboard";
 
 describe("nextNavIndex 导航方向键", () => {
   it("↓ 往下走一格，末尾回到开头", () => {
@@ -52,5 +52,20 @@ describe("escapeAction Esc 的第一下", () => {
   it("焦点在按钮 / 空白处：关窗口", () => {
     expect(escapeAction("BUTTON")).toBe("close");
     expect(escapeAction(null)).toBe("close");
+  });
+});
+
+describe("scrollTopAfterRender 设置重渲染不跳顶（BUG-029）", () => {
+  it("同页重渲染保留滚动位置", () => {
+    expect(scrollTopAfterRender("appearance", "appearance", 517)).toBe(517);
+  });
+
+  it("切到别的 tab 才回到顶部", () => {
+    expect(scrollTopAfterRender("appearance", "chat", 517)).toBe(0);
+  });
+
+  it("非法 / 负值按 0 处理", () => {
+    expect(scrollTopAfterRender("appearance", "appearance", NaN)).toBe(0);
+    expect(scrollTopAfterRender("appearance", "appearance", -20)).toBe(0);
   });
 });

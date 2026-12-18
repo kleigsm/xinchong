@@ -1,0 +1,239 @@
+{
+  "at": "2026-12-18T12:34:03.982Z",
+  "summary": {
+    "passed": 7,
+    "failed": 0,
+    "total": 7
+  },
+  "checks": {
+    "BUG-028 baseline captured after show": {
+      "pass": true,
+      "detail": [
+        "2026-12-18T12:34:04.526Z [log] [window] size baseline 322x342"
+      ]
+    },
+    "BUG-028 no false drift warnings in first 9s": {
+      "pass": true,
+      "detail": {
+        "size": [
+          322,
+          342
+        ],
+        "driftWarnings": 0
+      }
+    },
+    "BUG-028 genuine +30px drift is corrected (within 2px DPI rounding) and warning stops after one round": {
+      "pass": true,
+      "detail": {
+        "baseline": [
+          322,
+          342
+        ],
+        "afterCorrection": [
+          323,
+          343
+        ],
+        "driftWarnings": 1,
+        "warnings": [
+          "2026-12-18T12:34:14.284Z [warn] [window] 尺寸异常 353x373，校正为 322x342"
+        ]
+      }
+    },
+    "BUG-031 drag-end saves final position to settings": {
+      "pass": true,
+      "detail": {
+        "dragStart": {
+          "before": [
+            1267,
+            667
+          ],
+          "cursor": {
+            "x": 1313,
+            "y": 494
+          },
+          "anchor": {
+            "x": 2160,
+            "y": 901
+          }
+        },
+        "during": {
+          "bounds": {
+            "x": 420,
+            "y": 260,
+            "width": 322,
+            "height": 342
+          },
+          "size": [
+            322,
+            342
+          ],
+          "position": [
+            420,
+            260
+          ],
+          "visible": true,
+          "scaleFactor": 1.5,
+          "workArea": {
+            "x": 0,
+            "y": 0,
+            "width": 1707,
+            "height": 1067
+          }
+        },
+        "after": {
+          "bounds": {
+            "x": 420,
+            "y": 260,
+            "width": 322,
+            "height": 342
+          },
+          "size": [
+            322,
+            342
+          ],
+          "position": [
+            420,
+            260
+          ],
+          "visible": true,
+          "scaleFactor": 1.5,
+          "workArea": {
+            "x": 0,
+            "y": 0,
+            "width": 1707,
+            "height": 1067
+          }
+        },
+        "savedSettings": {
+          "x": 420,
+          "y": 260
+        }
+      }
+    },
+    "BUG-031 restart restores dragged position": {
+      "pass": true,
+      "detail": {
+        "info": {
+          "bounds": {
+            "x": 420,
+            "y": 260,
+            "width": 322,
+            "height": 342
+          },
+          "size": [
+            322,
+            342
+          ],
+          "position": [
+            420,
+            260
+          ],
+          "visible": true,
+          "scaleFactor": 1.5,
+          "workArea": {
+            "x": 0,
+            "y": 0,
+            "width": 1707,
+            "height": 1067
+          }
+        },
+        "logTail": [
+          "2026-12-18T12:34:04.524Z [log] [window] default position (1267,667) in workArea 1707x1067",
+          "2026-12-18T12:34:20.879Z [log] [window] restored position (420,260)"
+        ]
+      }
+    },
+    "BUG-031 out-of-screen saved position falls back to default": {
+      "pass": true,
+      "detail": {
+        "info": {
+          "bounds": {
+            "x": 1267,
+            "y": 667,
+            "width": 322,
+            "height": 342
+          },
+          "size": [
+            322,
+            342
+          ],
+          "position": [
+            1267,
+            667
+          ],
+          "visible": true,
+          "scaleFactor": 1.5,
+          "workArea": {
+            "x": 0,
+            "y": 0,
+            "width": 1707,
+            "height": 1067
+          }
+        },
+        "logTail": [
+          "2026-12-18T12:34:04.524Z [log] [window] default position (1267,667) in workArea 1707x1067",
+          "2026-12-18T12:34:20.879Z [log] [window] restored position (420,260)",
+          "2026-12-18T12:34:26.239Z [log] [window] default position (1267,667) in workArea 1707x1067"
+        ]
+      }
+    },
+    "BUG-028 125% forced-scale: 10s no false drift warnings": {
+      "pass": true,
+      "detail": {
+        "after4s": {
+          "bounds": {
+            "x": 1608,
+            "y": 880,
+            "width": 320,
+            "height": 342
+          },
+          "size": [
+            320,
+            342
+          ],
+          "position": [
+            1608,
+            880
+          ],
+          "visible": true,
+          "scaleFactor": 1.25,
+          "workArea": {
+            "x": 0,
+            "y": 0,
+            "width": 2048,
+            "height": 1280
+          }
+        },
+        "after10s": {
+          "bounds": {
+            "x": 1608,
+            "y": 880,
+            "width": 320,
+            "height": 342
+          },
+          "size": [
+            320,
+            342
+          ],
+          "position": [
+            1608,
+            880
+          ],
+          "visible": true,
+          "scaleFactor": 1.25,
+          "workArea": {
+            "x": 0,
+            "y": 0,
+            "width": 2048,
+            "height": 1280
+          }
+        },
+        "driftWarnings": 0,
+        "baselineLines": [
+          "2026-12-18T12:34:31.461Z [log] [window] size baseline 320x342"
+        ],
+        "warnings": []
+      }
+    }
+  }
+}

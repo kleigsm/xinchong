@@ -282,7 +282,8 @@
   3. （间歇）若没有出现，拖一下桌宠或开关一次控制中心后再看
 - **期望**：窗口尺寸正常时不报警；真异常时校正一次后就稳定，不重复刷日志
 - **严重度**：P1（每 2 秒改一次窗口尺寸，可能引起重排/闪烁；日志无限增长，告警失去意义）
-- **状态**：⬜ 待修
+- **状态**：✅ 已修（2026-12-18；修复人：林予炫）
+- **修复**：基线改在 `ready-to-show → win.show()` 之后捕获（不再用 show 前的取整值）；`isSizeDrifted` 容差 1→2px；`normalizeWindowSize` 改用 `setBounds` 钉回，连续两次校不回则接受实测值为新基线、同尺寸告警去重；拖拽 IPC 也改用同一份基线。验证：强制 125% 缩放 10 秒 0 条「尺寸异常」；人为 +30px 漂移一次校正、无循环告警。详见 `docs/log/2026-12-18-bug-pool-028-033-and-acceptance-fixes.md`。
 - **备注**：
   - **根因**（读代码 + 实测）：
     - `src/main/index.ts:100` 在 `createMainWindow()` 之后立刻调 `startSizeGuard`，此时窗口还没 `show`
@@ -312,7 +313,8 @@
   4. 观察：页面立刻回到顶部
 - **期望**：改完后停在原位置；只有切换 tab 才回到顶部
 - **严重度**：P2
-- **状态**：⬜ 待修
+- **状态**：✅ 已修（2026-12-18；修复人：林予炫）
+- **修复**：`render()` 在替换 `content.innerHTML` 前记录旧页 `scrollTop`，同页重渲染保留、切 tab 才 0；抽 `scrollTopAfterRender()` 纯函数 + 3 条单测。实机：外观页滚到 500 后点高对比度 / 显示模式，scrollTop 仍 500；切到聊天 → 0。详见 `docs/log/2026-12-18-bug-pool-028-033-and-acceptance-fixes.md`。
 - **备注**：
   - **根因**：`src/renderer/settings/settings.ts:1383` 在 `render()` 里无条件 `content.scrollTop = 0`；
     设置改动走 `reload()`（同文件 1396 行附近）→ `refresh()` + `render(currentPage)`，整页 `innerHTML` 重写
@@ -334,7 +336,8 @@
   3. 看右侧被桌宠挡住的位置
 - **期望**：控制中心打开时桌宠不遮挡内容（或暂时置底/移开），关闭后恢复
 - **严重度**：P2（能用，但点不到、看不全）
-- **状态**：⬜ 待修
+- **状态**：✅ 已修（2026-12-18；修复人：林予炫）
+- **修复**：`window.ts` 新增控制中心显示抑制（`setSettingsWindowVisible`），`settings-window.ts` 监听 show / hide；`applyDisplayMode` 在控制中心可见时始终 `onTop=false`（即使设置里改显示模式 / 置顶也不会再顶回），隐藏后恢复原显示模式。Win32 `WindowFromPoint` 实测：重叠区域命中的是控制中心窗口，隐藏后 `isAlwaysOnTop()` 恢复 true。详见 `docs/log/2026-12-18-bug-pool-028-033-and-acceptance-fixes.md`。
 - **备注**：
   - **根因**：`src/main/window.ts:90` `win.setAlwaysOnTop(onTop, "screen-saver")` 让桌宠永远在最上层；
     控制中心是普通窗口（`settings-window.ts` 没有 alwaysOnTop——之前为了「从宠物图取色」取消了置顶，见 PR #86）
@@ -354,7 +357,8 @@
   3. 重新启动 → 桌宠在右下角默认位置
 - **期望**：记住上次位置（若位置所在显示器不存在/越界则回退默认）
 - **严重度**：P3（体验建议）
-- **状态**：⬜ 待修
+- **状态**：✅ 已修（2026-12-18；修复人：林予炫）
+- **修复**：`Settings` 新增 `petPositionX/Y`（默认 null，读数校验为有限数）；`finishDrag` 收尾保存、`placeAtDefaultPosition` 启动时优先恢复；`isWindowPositionUsable` 检查所有显示器工作区，越界 / 显示器已拔则回退默认。验证：主进程模拟拖到 (420,260) → 设置写入 → 重启恢复 (420,260)；手改 9999,9999 → 回退默认右下角。详见 `docs/log/2026-12-18-bug-pool-028-033-and-acceptance-fixes.md`。
 - **备注**：
   - `src/main/window.ts:106-113` `placeAtDefaultPosition` 每次启动都用固定公式放在右下角
   - **建议**：在拖动结束/移动后保存 `{x, y}` 到 settings 或独立 `window-state.json`；
@@ -374,7 +378,8 @@
   3. 对比 docs/STATUS.md 第三节的实测指标
 - **期望**：数字口径说清楚（桌宠常驻 vs 含控制中心），或分开显示
 - **严重度**：P3
-- **状态**：⬜ 待修
+- **状态**：✅ 已修（2026-12-18；修复人：林予炫）
+- **修复**：资源占用卡片明确写“全部芯宠进程合计（含打开的控制中心）……不是仅桌宠常驻口径”；托盘性能弹窗目标写“仅桌宠常驻时”，并注明含控制中心会更高；`perf-baseline.md` / `STATUS.md` 的 330–336MB 口径标为“仅桌宠常驻”。详见 `docs/log/2026-12-18-bug-pool-028-033-and-acceptance-fixes.md`。
 - **备注**：
   - **根因**：`src/main/perf.ts:20-33` 的 `readPerfSnapshot()` 累加 `app.getAppMetrics()` 全部进程（含控制中心渲染进程/utility）；
     `perf.ts:60` 弹窗目标写死「内存 < 400 MB」
@@ -394,7 +399,8 @@
   2. 看 `main.log` 大小和行数
 - **期望**：日志有上限（例如 1 MB 轮转/保留 1 个旧文件），或限制高频模块的日志级别
 - **严重度**：P3
-- **状态**：⬜ 待修
+- **状态**：✅ 已修（2026-12-18；修复人：林予炫）
+- **修复**：`logging.ts` 写入前检查 1MB 上限，超限 `renameSync` 为 `main.log.1`（只保留一代）；`log-rotation.ts` + 4 条单测；隐私页 logs 项统计两代之和、`KNOWN_ENTRIES` 加入 `main.log.1`；诊断包也带上一代。验证：1.1MB 预置日志启动后被轮转两次，始终只有 main.log + main.log.1，隐私清单 logs.bytes = 两文件之和、files=2。详见 `docs/log/2026-12-18-bug-pool-028-033-and-acceptance-fixes.md`。
 - **备注**：
   - **根因**：`src/main/logging.ts:28-49` 只有 `appendFileSync`，没有大小检查/轮转
   - **建议**：启动或写入前 `statSync` 检查大小，超限 rename 为 `main.log.1`；

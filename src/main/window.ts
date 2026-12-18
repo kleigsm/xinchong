@@ -2,8 +2,36 @@ import { BrowserWindow, screen } from "electron";
 import { join } from "node:path";
 import { WINDOW_HEIGHT, WINDOW_WIDTH } from "../shared/constants";
 import { isClickThroughEnabled, normalizeDisplayMode, shouldAlwaysOnTop } from "./display-mode";
-import { getSettings } from "./store";
-import { clampWindowToWorkArea, isSizeDrifted, type WindowSize } from "./window-geometry";
+import { getSettings, updateSettings } from "./store";
+import {
+  clampWindowToWorkArea,
+  isSizeDrifted,
+  isWindowPositionUsable,
+  type WindowSize,
+} from "./window-geometry";
+
+let mainWindow: BrowserWindow | null = null;
+
+/** BUG-030：控制中心显示期间，桌宠暂时不参与置顶，避免压住设置内容 */
+let settingsCoversPet = false;
+
+function getMainWindow(): BrowserWindow | null {
+  return mainWindow && !mainWindow.isDestroyed() ? mainWindow : null;
+}
+
+/**
+ * 控制中心显示 / 隐藏时调用（BUG-030）。
+ *
+ * 只在「全局悬浮」且「始终置顶」原本开启时，临时把桌宠从置顶层放下来；
+ * 控制中心隐藏后恢复原有显示模式。若设置页里改显示模式，applyDisplayMode 也会尊重这个状态，
+ * 避免改设置时又把桌宠顶回控制中心上面。
+ */
+export function setSettingsWindowVisible(visible: boolean): void {
+  if (settingsCoversPet === visible) return;
+  settingsCoversPet = visible;
+  const win = getMainWindow();
+  if (win) applyDisplayMode(win);
+}
 
 /**
  * 创建桌宠主窗口：透明、无边框、不占任务栏、不抢焦点。
@@ -12,6 +40,9 @@ import { clampWindowToWorkArea, isSizeDrifted, type WindowSize } from "./window-
 export function createMainWindow(): BrowserWindow {
   const settings = getSettings();
   const mode = normalizeDisplayMode(settings.displayMode);
+  baselineSize = null;
+  sizeDriftStreak = 0;
+  lastSizeWarnSize = "";
 
   const win = new BrowserWindow({
     width: WINDOW_WIDTH,
@@ -33,6 +64,10 @@ export function createMainWindow(): BrowserWindow {
       backgroundThrottling: false,
     },
   });
+  mainWindow = win;
+  win.on("closed", () => {
+    if (mainWindow === win) mainWindow = null;
+  });
 
   // 置顶与穿透都由显示模式决定（P1-9）：全局悬浮才置顶，仅窗口内是普通窗口
   applyDisplayMode(win);
@@ -40,6 +75,9 @@ export function createMainWindow(): BrowserWindow {
   win.once("ready-to-show", () => {
     placeAtDefaultPosition(win);
     win.show();
+    // BUG-028：基线必须在窗口 show 之后取。show 前高 DPI 下的取整值不稳定，
+    // 125% 缩放会把 320x343 误报成漂移并每 2 秒反复 setSize。
+    captureSizeBaseline(win);
     // show() 之后再声明一次置顶，否则可能被其他窗口盖住
     applyDisplayMode(win);
     if (win.isAlwaysOnTop()) win.moveTop();
@@ -85,7 +123,7 @@ export function applyDisplayMode(win: BrowserWindow): void {
 
   const settings = getSettings();
   const mode = normalizeDisplayMode(settings.displayMode);
-  const onTop = shouldAlwaysOnTop(mode, settings.alwaysOnTop);
+  const onTop = !settingsCoversPet && shouldAlwaysOnTop(mode, settings.alwaysOnTop);
 
   win.setAlwaysOnTop(onTop, "screen-saver");
 
@@ -102,14 +140,38 @@ export function applyDisplayMode(win: BrowserWindow): void {
   );
 }
 
-/** 首次出现时放在当前显示器右下角附近 */
+/** 首次出现：优先恢复上次拖到的位置；没有 / 已出屏则放在主屏右下角 */
 function placeAtDefaultPosition(win: BrowserWindow): void {
+  const settings = getSettings();
+  const savedX = settings.petPositionX;
+  const savedY = settings.petPositionY;
+  const [width, height] = win.getSize();
+  if (
+    typeof savedX === "number" &&
+    typeof savedY === "number" &&
+    isWindowPositionUsable(savedX, savedY, width, height, screen.getAllDisplays().map((d) => d.workArea))
+  ) {
+    win.setPosition(Math.round(savedX), Math.round(savedY));
+    console.log(`[window] restored position (${Math.round(savedX)},${Math.round(savedY)})`);
+    return;
+  }
+
   const { workArea } = screen.getPrimaryDisplay();
   // 放在右下角偏内，避免贴着屏幕边缘被任务栏或其他窗口遮挡
   const x = workArea.x + workArea.width - WINDOW_WIDTH - 120;
   const y = workArea.y + workArea.height - WINDOW_HEIGHT - 60;
   win.setPosition(Math.round(x), Math.round(y));
   console.log(`[window] default position (${Math.round(x)},${Math.round(y)}) in workArea ${workArea.width}x${workArea.height}`);
+}
+
+/** 记录当前位置（BUG-031）：拖动结束 / 显示器变化夹回后调用；没变就不写盘 */
+export function savePetPosition(win: BrowserWindow): void {
+  if (win.isDestroyed()) return;
+  const [x, y] = win.getPosition();
+  const settings = getSettings();
+  if (settings.petPositionX === x && settings.petPositionY === y) return;
+  updateSettings({ petPositionX: x, petPositionY: y });
+  console.log(`[window] saved position (${x},${y})`);
 }
 
 /**
@@ -159,6 +221,26 @@ export function clampToVisibleArea(win: BrowserWindow): void {
  */
 /** 窗口创建后的实测尺寸（DIP），作为尺寸守卫/缩放切换的基线 */
 let baselineSize: WindowSize | null = null;
+let sizeDriftStreak = 0;
+let lastSizeWarnSize = "";
+
+/** 取当前窗口尺寸作为基线（show 之后调用，BUG-028） */
+function captureSizeBaseline(win: BrowserWindow): void {
+  if (win.isDestroyed()) return;
+  const [width, height] = win.getSize();
+  baselineSize = { width, height };
+  sizeDriftStreak = 0;
+  lastSizeWarnSize = "";
+  console.log(`[window] size baseline ${width}x${height}`);
+}
+
+/** 拖拽期间钉死用的尺寸：统一用 show 之后捕获的尺寸基线（BUG-028 / BUG-014） */
+export function getWindowBaseSize(win: BrowserWindow): WindowSize {
+  if (baselineSize) return { ...baselineSize };
+  if (win.isDestroyed()) return { width: WINDOW_WIDTH, height: WINDOW_HEIGHT };
+  const [width, height] = win.getSize();
+  return { width, height };
+}
 
 /**
  * 把窗口尺寸钉回基线（BUG-014 / BUG-009）。
@@ -170,14 +252,42 @@ let baselineSize: WindowSize | null = null;
 export function normalizeWindowSize(win: BrowserWindow): void {
   if (!baselineSize || win.isDestroyed() || !win.isVisible()) return;
   const [width, height] = win.getSize();
-  if (!isSizeDrifted(width, height, baselineSize)) return;
-  console.warn(`[window] 尺寸异常 ${width}x${height}，校正为 ${baselineSize.width}x${baselineSize.height}`);
-  win.setSize(baselineSize.width, baselineSize.height);
+  if (!isSizeDrifted(width, height, baselineSize)) {
+    sizeDriftStreak = 0;
+    lastSizeWarnSize = "";
+    return;
+  }
+
+  sizeDriftStreak += 1;
+  const sizeKey = `${width}x${height}`;
+  if (sizeDriftStreak === 1 || lastSizeWarnSize !== sizeKey) {
+    console.warn(`[window] 尺寸异常 ${width}x${height}，校正为 ${baselineSize.width}x${baselineSize.height}`);
+  }
+  lastSizeWarnSize = sizeKey;
+
+  // BUG-028：有的高 DPI 环境 setSize 后系统仍回报同一个取整尺寸；
+  // 连续两次都校不回就接受当前实测值为新基线，绝不再每 2 秒循环。
+  if (sizeDriftStreak >= 2) {
+    console.warn(`[window] 尺寸连续两次校正未回，接受实际尺寸 ${width}x${height} 为新基线`);
+    baselineSize = { width, height };
+    sizeDriftStreak = 0;
+    lastSizeWarnSize = "";
+    return;
+  }
+  // 用 setBounds 而非 setSize：这个窗口创建时 resizable=false，部分 Windows /
+  // 高 DPI 组合下单独 setSize 不生效，显式 bounds 才能把被拖大的尺寸钉回来。
+  const bounds = win.getBounds();
+  win.setBounds({
+    x: bounds.x,
+    y: bounds.y,
+    width: baselineSize.width,
+    height: baselineSize.height,
+  });
 }
 
 export function startSizeGuard(win: BrowserWindow, isDragging: () => boolean): () => void {
-  const [baseWidth, baseHeight] = win.getSize();
-  baselineSize = { width: baseWidth, height: baseHeight };
+  // 基线由 createMainWindow 在 ready-to-show → show 之后 captureSizeBaseline 设置。
+  if (win.isVisible() && !baselineSize) captureSizeBaseline(win);
 
   const timer = setInterval(() => {
     if (win.isDestroyed() || !win.isVisible() || isDragging()) return;

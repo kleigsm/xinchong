@@ -14,7 +14,9 @@ const CHARS: Record<FxKind, string> = {
 };
 
 const BASE_MS: Record<FxKind, number> = {
-  click: 380,
+  // P2-12 验收：点击特效不遮挡角色超过 300ms。
+  // 三个粒子 delay 为 0/30/60ms，220 + 60 = 280ms < 300ms（默认动画速度）。
+  click: 220,
   pat: 650,
   angry: 480,
 };
@@ -91,7 +93,8 @@ export function playFx(
     el.style.setProperty("--fx-rot", `${p.rot}deg`);
     el.addEventListener("animationend", () => el.remove(), { once: true });
     layer.appendChild(el);
-    // 兜底：animationend 被合成器跳过时也清掉
-    window.setTimeout(() => el.remove(), duration + p.delay + 200);
+    // 兜底：animationend 被合成器跳过时也清掉。
+    // click 的兜底也必须守在 300ms 内，不能因为没收到 animationend 反而拖长遮挡。
+    window.setTimeout(() => el.remove(), duration + p.delay + (kind === "click" ? 10 : 200));
   }
 }

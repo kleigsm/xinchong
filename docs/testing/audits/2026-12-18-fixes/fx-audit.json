@@ -1,0 +1,58 @@
+{
+  "at": "2026-12-18T12:30:51.210Z",
+  "at100": {
+    "count": 3,
+    "items": [
+      {
+        "char": "✦",
+        "className": "fx fx-click",
+        "duration": "220ms",
+        "delay": "0ms",
+        "fontSize": "13px",
+        "animationName": "fx-float"
+      },
+      {
+        "char": "✦",
+        "className": "fx fx-click",
+        "duration": "220ms",
+        "delay": "30ms",
+        "fontSize": "16px",
+        "animationName": "fx-float"
+      },
+      {
+        "char": "✦",
+        "className": "fx fx-click",
+        "duration": "220ms",
+        "delay": "60ms",
+        "fontSize": "13px",
+        "animationName": "fx-float"
+      }
+    ]
+  },
+  "final": {
+    "count": 0,
+    "log": [
+      {
+        "t": 5.199999999254942,
+        "count": 3,
+        "html": 553
+      },
+      {
+        "t": 233.5,
+        "count": 2,
+        "html": 366
+      },
+      {
+        "t": 263.5999999977648,
+        "count": 1,
+        "html": 186
+      },
+      {
+        "t": 294.0999999977648,
+        "count": 0,
+        "html": 0
+      }
+    ],
+    "layerPointerEvents": "none"
+  }
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampWindowToWorkArea, isSizeDrifted } from "./window-geometry";
+import { clampWindowToWorkArea, isSizeDrifted, isWindowPositionUsable } from "./window-geometry";
 
 const W = 320;
 const H = 340;
@@ -52,13 +52,39 @@ describe("clampWindowToWorkArea", () => {
 });
 
 describe("isSizeDrifted", () => {
-  it("最多容忍 1px 的透明窗口边框", () => {
+  it("容忍 2px 的高 DPI 透明窗口取整误差（BUG-028 的 125% 场景）", () => {
     expect(isSizeDrifted(320, 340, { width: 320, height: 340 })).toBe(false);
-    expect(isSizeDrifted(321, 341, { width: 320, height: 340 })).toBe(false);
-    expect(isSizeDrifted(322, 342, { width: 320, height: 340 })).toBe(true);
+    expect(isSizeDrifted(322, 342, { width: 320, height: 340 })).toBe(false);
+    expect(isSizeDrifted(320, 343, { width: 320, height: 341 })).toBe(false);
+    expect(isSizeDrifted(323, 343, { width: 320, height: 341 })).toBe(true);
   });
 
   it("缩放切换后被 Electron 压小的尺寸会被识别", () => {
     expect(isSizeDrifted(214, 227, { width: 320, height: 340 })).toBe(true);
+  });
+});
+
+describe("isWindowPositionUsable 记住的位置（BUG-031）", () => {
+  const primary = { x: 0, y: 0, width: 1707, height: 1027 };
+  const secondary = { x: 1920, y: 0, width: 1280, height: 960 };
+
+  it("在当前允许范围内的位置可用", () => {
+    expect(isWindowPositionUsable(600, 300, W, H, [primary])).toBe(true);
+  });
+
+  it("拖到屏幕边缘后 clamp 出的位置也算合法（留 8px 高 DPI 取整余量）", () => {
+    const clamped = clampWindowToWorkArea(9999, 9999, W, H, primary);
+    expect(isWindowPositionUsable(clamped.x, clamped.y, W, H, [primary])).toBe(true);
+  });
+
+  it("显示器没了 / 坐标在屏幕外 → 不能原样恢复", () => {
+    expect(isWindowPositionUsable(2500, 300, W, H, [primary])).toBe(false);
+    expect(isWindowPositionUsable(600, 300, W, H, [secondary])).toBe(false);
+    expect(isWindowPositionUsable(NaN, 0, W, H, [primary])).toBe(false);
+    expect(isWindowPositionUsable(600, 300, W, H, [])).toBe(false);
+  });
+
+  it("多显示器：在副屏上的旧位置只要那块屏还在就可用", () => {
+    expect(isWindowPositionUsable(2500, 300, W, H, [primary, secondary])).toBe(true);
   });
 });

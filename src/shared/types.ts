@@ -54,6 +54,9 @@ export interface Settings {
   alwaysOnTop: boolean;
   /** P1-9 显示模式：全局悬浮 / 仅窗口内 */
   displayMode: DisplayMode;
+  /** 上次拖动后的桌宠窗口位置（DIP）；null = 还没保存过，用默认右下角（BUG-031） */
+  petPositionX: number | null;
+  petPositionY: number | null;
   /** 桌宠光晕：开关 */
   glowEnabled: boolean;
   /** 光晕跟随性格（害羞粉 / 开朗橙 / 傲娇玫红） */

@@ -34,6 +34,7 @@ const KNOWN_ENTRIES = new Set([
   "chat-key.bin",
   "chats.json",
   "main.log",
+  "main.log.1",
 ]);
 
 const MAX_DEPTH = 8;
@@ -211,6 +212,15 @@ export function collectPrivacyReport(): PrivacyReport {
       false,
     ),
   ];
+
+  // BUG-033：main.log 会轮转到 main.log.1；日志这一项把两代一起统计（清除也会删两代）
+  const logsItem = items.find((entry) => entry.id === "logs");
+  if (logsItem) {
+    const rotated = measure(join(userData, "main.log.1"));
+    logsItem.bytes += rotated.bytes;
+    logsItem.files += rotated.files;
+    logsItem.exists = logsItem.exists || rotated.files > 0;
+  }
 
   return {
     appName: "芯宠",

@@ -2,7 +2,7 @@ import type { BrowserWindow } from "electron";
 import { ipcMain, screen } from "electron";
 import type { Point } from "../shared/types";
 import { isCursorInsideWindow, shouldAutoEndDrag } from "./drag-guard";
-import { clampPosition, clampToVisibleArea } from "./window";
+import { clampPosition, clampToVisibleArea, getWindowBaseSize, savePetPosition } from "./window";
 
 /**
  * 拖拽实现说明：
@@ -79,6 +79,8 @@ function finishDrag(
     win.setBounds({ x, y, width: size.width, height: size.height });
     // 松手时兜底：保证宠物没有拖出屏幕
     clampToVisibleArea(win);
+    // BUG-031：拖拽 / 点击收尾后记住最终位置，下次启动恢复
+    savePetPosition(win);
     const [cx, cy] = win.getPosition();
     console.log(`[drag] end, window at (${cx},${cy})`);
   }
@@ -86,12 +88,11 @@ function finishDrag(
 
 /** 注册拖拽与右键菜单相关的 IPC */
 export function registerIpc(win: BrowserWindow): void {
-  // 基线尺寸：透明窗口在 Windows 上比声明的 320×340 多约 1px 边框，
-  // 这里按实测值钉死，和 window.ts 的尺寸守卫保持一致，避免两边互相拉扯
-  const [baseWidth, baseHeight] = win.getSize();
-
   ipcMain.on("drag-start", (_event, point?: Point) => {
     if (win.isDestroyed()) return;
+    // BUG-028：统一用 show 之后捕获的尺寸基线（与尺寸守卫同一份），
+    // 不再各自从 show 前的 getSize() 取值，避免高 DPI 下两边互相拉扯。
+    const base = getWindowBaseSize(win);
 
     const [wx, wy] = win.getPosition();
     // 锚点用"按下那一刻"的位置（渲染层传过来），而不是此刻的鼠标位置：
@@ -122,7 +123,7 @@ export function registerIpc(win: BrowserWindow): void {
           console.warn(
             `[drag] 光标静止 ${Math.round(idleMs)}ms（${isCursorInsideWindow(current, b) ? "窗口内" : "窗口外"}），按松手处理`,
           );
-          finishDrag(win, { width: baseWidth, height: baseHeight }, false);
+          finishDrag(win, base, false);
           return;
         }
       }
@@ -139,8 +140,8 @@ export function registerIpc(win: BrowserWindow): void {
       win.setBounds({
         x: Math.round(target.x),
         y: Math.round(target.y),
-        width: baseWidth,
-        height: baseHeight,
+        width: base.width,
+        height: base.height,
       });
     }, DRAG_INTERVAL_MS);
 
@@ -159,7 +160,7 @@ export function registerIpc(win: BrowserWindow): void {
     // 松手时按"当前光标"补最后一次位置。
     // 16ms 的定时器可能还停在上一帧，不补的话宠物会停在离光标几十像素的地方，
     // 表现为"松手了还在往回追"或者"总是差一截"（BUG-021 的尾巴）。
-    finishDrag(win, { width: baseWidth, height: baseHeight }, true);
+    finishDrag(win, getWindowBaseSize(win), true);
   });
 }
 
