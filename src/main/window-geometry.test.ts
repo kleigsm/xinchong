@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { clampWindowToWorkArea, isSizeDrifted, isWindowPositionUsable } from "./window-geometry";
+import {
+  clampWindowToWorkArea,
+  getInputRearmBounds,
+  isSizeDrifted,
+  isWindowPositionUsable,
+} from "./window-geometry";
 
 const W = 320;
 const H = 340;
@@ -86,5 +91,24 @@ describe("isWindowPositionUsable 记住的位置（BUG-031）", () => {
 
   it("多显示器：在副屏上的旧位置只要那块屏还在就可用", () => {
     expect(isWindowPositionUsable(2500, 300, W, H, [primary, secondary])).toBe(true);
+  });
+});
+
+describe("getInputRearmBounds（BUG-034）", () => {
+  it("给出一次 1px 的原生 resize 抖动，随后精确还原原 bounds", () => {
+    const bounds = { x: 1426, y: 43, width: 322, height: 343 };
+    const { temporary, restored } = getInputRearmBounds(bounds);
+
+    expect(temporary).toEqual({ x: 1426, y: 43, width: 323, height: 343 });
+    expect(restored).toEqual(bounds);
+    expect(restored).not.toBe(bounds);
+    expect(bounds.width).toBe(322);
+  });
+
+  it("只动宽度，不改变位置、高度或缩放（DIP）尺寸", () => {
+    const bounds = { x: -1706, y: 0, width: 320, height: 340 };
+    const { temporary, restored } = getInputRearmBounds(bounds);
+    expect(temporary).toEqual({ ...bounds, width: 321 });
+    expect(restored).toEqual(bounds);
   });
 });

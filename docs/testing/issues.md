@@ -406,6 +406,23 @@
   - **建议**：启动或写入前 `statSync` 检查大小，超限 rename 为 `main.log.1`；
     `[hit]` / `[window] 尺寸异常` 降为 debug 级别（默认不写）或去重
 
+### BUG-034 托盘隐藏后再显示，桌宠能出来但不能交互
+
+- **发现**：2026-12-19 / 林予炫（实测；用户口述的「任务图标」对应系统托盘里的芯宠图标）
+- **环境**：Windows 11 / 芯宠 v0.1.2 打包版 / 全局悬浮（floating）
+- **现象**：左键单击系统托盘中的芯宠图标，桌宠隐藏（正常）；再次单击同一图标，桌宠重新出现在桌面上，但之后点击、拖拽桌宠都没有反应，无法与桌宠交互。
+- **复现**：
+  1. 启动芯宠，确认桌宠可以正常点击、拖拽
+  2. 左键单击系统托盘的芯宠图标 → 桌宠隐藏
+  3. 再次左键单击同一图标 → 桌宠重新显示
+  4. 把鼠标移到桌宠上点击、拖拽 → 没有反应，交互仍不可用
+- **期望**：托盘重新显示后，桌宠恢复原来的点击、拖拽等交互，不需要重启芯宠
+- **严重度**：P1（核心互动不可用）
+- **状态**：✅ 已修（2026-12-19；修复人：林予炫）
+- **备注**：用户报告「连续点击两次任务图标」后每次都会出现。主日志（`%APPDATA%\xinchong\main.log`）可见 `[tray] window hidden` → `[window] displayMode=floating ...` → `[tray] window shown` → `[hit] cursor on pet → ignore=false`，但之后没有 `[state] click/drag` 事件；即命中检测已把窗口设为可点，真实鼠标事件似乎仍未送达。根因当时尚未查代码确认，相关落点：`src/main/tray.ts` 的 `toggleWindow()`、`src/main/window.ts` 的 `applyDisplayMode()`、`src/main/hit-test.ts`。本地 2026-12-19 00:05、00:14 两轮日志均出现相同的「隐藏→显示→不再进入 click/drag」模式。
+  - **2026-12-19 00:26 复现确认（v0.1.2 打包版）**：新启动时用系统级鼠标左键点击桌宠，日志正常出现 `[drag] start/end` 与 `[state] idle → click`；把光标移出后，经主进程 inspector 对已注册的 Tray click 监听器触发同一 click 事件（实际执行 `toggleWindow()` 的 `win.hide()` / `win.show()`），日志出现 `[tray] window hidden` → `[window] displayMode=floating ...` → `[tray] window shown`。再把光标移到桌宠上，日志出现 `[hit] cursor on pet → ignore=false`，Win32 `WindowFromPoint` 也命中芯宠窗口（`WS_EX_TRANSPARENT=false`）；随后发送系统鼠标左键，1.3 秒内没有 `[drag]` / `[state]` 事件。对照：同一次启动里，隐藏前同样的鼠标点击是正常的。当时根因仍未定位；后已定位并修复（见下）。说明：本轮隐藏/显示是用 inspector 触发托盘 click 监听器（不是用鼠标真点托盘图标），但走的是同一个 `toggleWindow()` 路径；用户此前 00:05、00:14 的真实点击日志也一致。
+  - **2026-12-19 修复**：根因是 hide→show 后 Chromium 的窗口输入路径丢失 `pointerdown`/`mousedown`（`pointerup`/`mouseup` 仍到；hit-test `ignore=false`、`WS_EX_TRANSPARENT=false`、`WindowFromPoint` 均正常）。在 `window.ts` 新增 `rearmInputAfterShow()`：show 后同步把宽度 +1px 再还原，触发原生 resize 重新激活输入；覆盖托盘显示/隐藏、把桌宠叫回屏幕（隐藏时）、托盘「说句话…」打开聊天输入（隐藏时）三条重新显示路径。`pnpm typecheck` / `pnpm build` 通过；`pnpm test` **23 files / 216 passed**（新增 2 条 bounds 回归测试）。在开发构建与打包构建上，修复前可重复的失败路径现均为：show → `[window] input rearmed after show 322x343` → hit `ignore=false` → 真实 OS 点击 `[state] idle → click`、拖拽 `idle → drag → idle`；最终 bounds 不变、无尺寸异常告警。详见 `docs/log/2026-12-19-bug-034-tray-rearm.md`。
+
 ---
 
 # 已修（归档）

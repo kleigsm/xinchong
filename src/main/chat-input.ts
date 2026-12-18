@@ -1,4 +1,5 @@
 import type { BrowserWindow } from "electron";
+import { rearmInputAfterShow } from "./window";
 
 /**
  * 聊天输入条的焦点处理。
@@ -33,6 +34,7 @@ export function isChatInputOpen(): boolean {
 export function openChatInput(win: BrowserWindow): void {
   if (win.isDestroyed()) return;
 
+  const wasHidden = !win.isVisible();
   chatOpen = true;
   win.setFocusable(true);
   // 输入条不在角色的命中圆里，先解除穿透，否则第一下点击会漏到后面的窗口
@@ -41,6 +43,8 @@ export function openChatInput(win: BrowserWindow): void {
   win.focus();
   // 关键：让 webContents 也拿到焦点，否则 input 收不到键盘事件
   win.webContents.focus();
+  // 托盘「说句话…」可直接把隐藏的桌宠叫出来；同样要绕开 BUG-034 的 hide→show 输入失效。
+  if (wasHidden) rearmInputAfterShow(win);
 
   // 点别处（别的窗口）时自动收起：以前只有回车 / Esc 两个出口，输入条会一直挂着（BUG-010）
   detachBlur(win);

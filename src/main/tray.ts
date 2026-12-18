@@ -10,7 +10,7 @@ import { deleteStoredPet, useBuiltInPet, useStoredPet } from "./pet-switch";
 import { showPerfDialog } from "./perf";
 import { applyAutoStart } from "./autostart";
 import { getSettings, updateSettings } from "./store";
-import { applyDisplayMode, clampToVisibleArea, savePetPosition } from "./window";
+import { applyDisplayMode, clampToVisibleArea, rearmInputAfterShow, savePetPosition } from "./window";
 
 /**
  * 32x32 的芯宠图标（珊瑚橙底 + 黄色桌宠头），内嵌 base64。
@@ -178,13 +178,16 @@ export function buildMenu(win: BrowserWindow): Menu {
       // 用户还能从这里把它叫回来，不用重启
       label: "🧭 把桌宠叫回屏幕",
       click: () => {
-        if (!win.isVisible()) win.show();
+        const wasHidden = !win.isVisible();
+        if (wasHidden) win.show();
         clampToVisibleArea(win);
         savePetPosition(win);
         applyDisplayMode(win);
         // BUG-025（P2）：用户主动叫回时一次性置前。
         // 「仅窗口内」模式不置顶，但被其它窗口盖住时也必须能被叫到最前。
         win.moveTop();
+        // BUG-034：hide→show 后 Chromium 会丢 mousedown，必须触发一次原生 resize 重新激活输入。
+        if (wasHidden) rearmInputAfterShow(win);
       },
     },
     {
@@ -236,6 +239,8 @@ function toggleWindow(win: BrowserWindow): void {
   // 但用户主动「显示」时必须一次性置前（BUG-025 P2）：moveTop ≠ 置顶。
   applyDisplayMode(win);
   win.moveTop();
+  // BUG-034：hide→show 后 Chromium 会丢 mousedown；在这里重新激活输入。
+  rearmInputAfterShow(win);
   console.log("[tray] window shown");
 }
 

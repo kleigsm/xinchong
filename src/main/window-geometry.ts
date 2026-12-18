@@ -20,6 +20,31 @@ export interface WindowSize {
   height: number;
 }
 
+export interface WindowBounds {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * BUG-034：Windows 上主窗口从托盘 hide() 后再 show()，Chromium 会丢掉
+ * pointerdown / mousedown（pointermove、pointerup 仍会到达），桌宠看着可见却不能交互。
+ * 在 show() 后同步做一次「宽度 +1px → 原 bounds」的原生 setBounds 抖动，
+ * 可让输入事件重新送达；最终 bounds 完全还原，玩家看不到位移/尺寸变化。
+ *
+ * 纯函数只负责给出两次 setBounds 的目标，实际调用见 window.ts 的 rearmInputAfterShow()。
+ */
+export function getInputRearmBounds(bounds: WindowBounds): {
+  temporary: WindowBounds;
+  restored: WindowBounds;
+} {
+  return {
+    temporary: { ...bounds, width: bounds.width + 1 },
+    restored: { ...bounds },
+  };
+}
+
 /** 把窗口位置夹到「角色中心仍在工作区内」 */
 export function clampWindowToWorkArea(
   x: number,
