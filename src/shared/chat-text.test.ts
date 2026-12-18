@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { REPLY_MAX_CHARS, clipReply } from "./chat-text";
+import { REPLY_MAX_CHARS, chatFailureText, clipReply } from "./chat-text";
 
 /**
  * P2-7 7d 单测：气泡里的回复限长。
@@ -49,5 +49,32 @@ describe("clipReply", () => {
 
   it("max 可调（测试与未来复用）", () => {
     expect(clipReply("一二三四五六", 4)).toBe("一二三四…");
+  });
+});
+
+describe("chatFailureText（BUG-026）", () => {
+  it("没配 Key：明确说没配，并给设置入口路径", () => {
+    const text = chatFailureText("no-key");
+    expect(text).toContain("没配 API Key");
+    expect(text).toContain("控制中心");
+    expect(text).toContain("聊天");
+  });
+
+  it("Key 无效：明确说无效/过期，并给设置入口路径", () => {
+    const text = chatFailureText("unauthorized");
+    expect(text).toContain("无效或已过期");
+    expect(text).toContain("控制中心");
+  });
+
+  it("限流 / 超时 / 断网 / 空回复都有人话", () => {
+    expect(chatFailureText("rate-limit")).toContain("频繁");
+    expect(chatFailureText("timeout")).toContain("超时");
+    expect(chatFailureText("network")).toContain("网络");
+    expect(chatFailureText("empty")).toContain("没收到回复");
+  });
+
+  it("未知原因带上原始详情，不吞掉信息", () => {
+    expect(chatFailureText("other", "服务返回 500")).toBe("出了点问题：服务返回 500");
+    expect(chatFailureText("other")).toContain("出了点问题");
   });
 });

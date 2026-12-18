@@ -1,4 +1,4 @@
-import { Menu, Tray, dialog, nativeImage } from "electron";
+import { app, Menu, Tray, dialog, nativeImage } from "electron";
 import type { BrowserWindow } from "electron";
 import { PERSONALITIES } from "../shared/personalities";
 import { runImportFlow } from "./import-flow";
@@ -181,7 +181,9 @@ export function buildMenu(win: BrowserWindow): Menu {
         if (!win.isVisible()) win.show();
         clampToVisibleArea(win);
         applyDisplayMode(win);
-        if (win.isAlwaysOnTop()) win.moveTop();
+        // BUG-025（P2）：用户主动叫回时一次性置前。
+        // 「仅窗口内」模式不置顶，但被其它窗口盖住时也必须能被叫到最前。
+        win.moveTop();
       },
     },
     {
@@ -210,9 +212,8 @@ export function buildMenu(win: BrowserWindow): Menu {
     {
       label: "👋 退出芯宠",
       click: () => {
-        tray?.destroy();
-        tray = null;
-        win.destroy();
+        // 走统一的退出生命周期（before-quit 里会清理面板/设置窗口和托盘）
+        app.quit();
       },
     },
   ]);
@@ -230,9 +231,10 @@ function toggleWindow(win: BrowserWindow): void {
   }
 
   win.show();
-  // 用户可能在「外观」里关掉了置顶、或切到了「仅窗口内」，这里不能无条件置顶
+  // 用户可能在「外观」里关掉了置顶、或切到了「仅窗口内」，这里不能无条件置顶；
+  // 但用户主动「显示」时必须一次性置前（BUG-025 P2）：moveTop ≠ 置顶。
   applyDisplayMode(win);
-  if (win.isAlwaysOnTop()) win.moveTop();
+  win.moveTop();
   console.log("[tray] window shown");
 }
 

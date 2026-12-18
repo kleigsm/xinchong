@@ -40,3 +40,28 @@ export function clipReply(text: string, max: number = REPLY_MAX_CHARS): string {
 
   return `${head.trim()}…`;
 }
+
+/**
+ * 聊天失败时给用户看的人话（BUG-026）。
+ *
+ * 以前失败只写 console，用户看到的是「答非所问」；现在气泡里直接说清楚，
+ * 点气泡能打开控制中心（设置 → 系统 → 聊天）。
+ */
+export function chatFailureText(reason: string, detail?: string): string {
+  switch (reason) {
+    case "no-key":
+      return "我还没配 API Key 呢。\n点这里打开控制中心 → 系统 → 聊天 填一下？";
+    case "unauthorized":
+      return "API Key 无效或已过期。\n点这里打开控制中心 → 系统 → 聊天 检查一下？";
+    case "rate-limit":
+      return "请求太频繁了，稍后再试？\n（点这里可以打开控制中心）";
+    case "timeout":
+      return "网络超时了，稍后再试？\n（点这里可以打开控制中心）";
+    case "network":
+      return "网络连不上了，稍后再试？\n（点这里可以打开控制中心）";
+    case "empty":
+      return "这次没收到回复，再说一遍试试？";
+    default:
+      return detail ? `出了点问题：${detail}` : "出了点问题，稍后再试？";
+  }
+}

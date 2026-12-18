@@ -63,6 +63,7 @@ const api: PetApi = {
     };
   },
   openQuickPanel: () => ipcRenderer.send("quick-panel:open"),
+  openSettings: () => ipcRenderer.send("pet:open-settings"),
   onPlayAction: (callback: (name: string) => void) => {
     const listener = (_event: unknown, name: string): void => callback(name);
     ipcRenderer.on("play-action", listener);

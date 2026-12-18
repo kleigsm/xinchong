@@ -127,6 +127,8 @@ export interface PetApi {
   onPlayAction(callback: (name: string) => void): () => void;
   /** 桌宠右键 → 弹出快捷面板（位置由主进程按当前光标算） */
   openQuickPanel(): void;
+  /** BUG-026：点聊天失败气泡 → 打开控制中心（设置窗口） */
+  openSettings(): void;
 }
 
 /** 主进程告知渲染层：换上这个角色（雪碧图已转成 data URL） */

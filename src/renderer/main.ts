@@ -10,7 +10,8 @@ import { SpeechPlayer } from "./voice";
 import { playPetpet, stopPetpet } from "./petpet";
 import { playFx } from "./fx";
 import { DEFAULT_PERSONALITY, isPersonalityId } from "../shared/personalities";
-import { buildInteractiveRegions } from "../shared/interactive-regions";
+import { buildInteractiveRegions, type InteractiveRegion } from "../shared/interactive-regions";
+import { chatFailureText } from "../shared/chat-text";
 import type { Point, Settings } from "../shared/types";
 
 // 注意：不能叫 pet，否则和 preload 暴露的 window.pet 冲突（P0-1 踩过的坑）
@@ -32,7 +33,7 @@ let usingUserPet = false;
 let guideShown = false;
 
 const view = new PetView(petEl, PACKS[currentPackId]);
-const bubble = new SpeechBubble(bubbleEl);
+const bubble = new SpeechBubble(bubbleEl, () => pushInteractiveRegions());
 const sound = new SoundPlayer(PACKS[currentPackId]);
 /** P2-8：台词发声（缺音频时静默，不影响其它功能） */
 const voice = new SpeechPlayer((id, key) => window.api.voiceFile(id, key));
@@ -272,6 +273,8 @@ window.addEventListener("mousedown", (event: MouseEvent) => {
   if (event.button !== 0) return;
   // 点在输入框里：只聚焦，不启动拖拽
   if (chatBox.contains(event.target as Node)) return;
+  // BUG-026：可点击的失败气泡只执行气泡自己的动作，不能顺带触发桌宠点击/拖拽
+  if (bubbleEl.classList.contains("clickable") && bubbleEl.contains(event.target as Node)) return;
   markInteraction();
   // 输入条开着时，点角色或任何非输入框的地方都算"点外面"：先收起（BUG-010）
   if (!chatBox.hidden) closeChatInput();
@@ -604,7 +607,15 @@ document.addEventListener("visibilitychange", () => {
 
 /** P1-11：把当前可交互区域推给主进程（命中检测只用这一份） */
 function pushInteractiveRegions(): void {
-  window.pet.setInteractiveRegions(buildInteractiveRegions({ chatInputOpen: !chatBox.hidden }));
+  const regions: InteractiveRegion[] = buildInteractiveRegions({ chatInputOpen: !chatBox.hidden });
+  // BUG-026：可点击的失败提示气泡也要能被真实鼠标点到（否则透明窗口会穿透）
+  if (bubbleEl.classList.contains("clickable") && bubbleEl.classList.contains("visible")) {
+    const rect = bubbleEl.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0) {
+      regions.push({ kind: "rect", x: rect.x, y: rect.y, w: rect.width, h: rect.height });
+    }
+  }
+  window.pet.setInteractiveRegions(regions);
 }
 
 /** 显示聊天输入条 */
@@ -655,10 +666,15 @@ async function sendChat(): Promise<void> {
     return;
   }
 
-  // 失败回落：用引擎挑一句，保证它还是会说话
+  // 失败回落：先让人看清为什么失败（可点气泡打开控制中心），再回落到内置台词
   console.log(`[chat] 失败(${result.reason}): ${result.message}`);
-  const fallback = lineEngine.pick("click");
-  say(fallback ?? "嗯……", 4000);
+  const fallback = lineEngine.pick("click") ?? "嗯……";
+  const hint = chatFailureText(result.reason, result.message);
+  bubble.showAction(`${hint}\n我先说：${fallback}`, 12000, () => window.pet.openSettings());
+  if (!(currentSettings?.muted || isDoNotDisturb())) {
+    // 语音念回落的内置台词，不念整段错误文案
+    voice.play(currentPackId, fallback);
+  }
 }
 
 chatBox.addEventListener("mousedown", () => chatInput.focus());

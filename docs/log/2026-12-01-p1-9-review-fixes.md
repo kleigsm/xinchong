@@ -17,7 +17,7 @@ P1-9 双通道（PR #94）合入 main 后做了一次复审。功能本身验证
 
 ## 记录但没修
 
-**BUG-025**（P2，待真机确认）：`tray.ts` 两条显示路径都是
+**BUG-027**（原记作 BUG-025，2026-12-18 改号；P2，待真机确认）：`tray.ts` 两条显示路径都是
 `applyDisplayMode(win); if (win.isAlwaysOnTop()) win.moveTop();`。
 「仅窗口内」永远不置顶 → `moveTop()` 永远不执行 → 被其它窗口盖住后，
 托盘「显示 / 隐藏」「叫回屏幕」可能仍停在后面。窗口又 `skipTaskbar + focusable:false`，
@@ -34,5 +34,5 @@ P1-9 双通道（PR #94）合入 main 后做了一次复审。功能本身验证
 | `pnpm typecheck` | ✅ |
 | `pnpm test` | ✅ 101 passed |
 | `pnpm build` | ✅ |
-| `pnpm run issues` | 25 条，待修 2（BUG-009 多屏 / BUG-025 托盘置前） |
+| `pnpm run issues` | 25 条，待修 2（BUG-009 多屏 / BUG-027 托盘置前） |
 | BOM 检查 | `docs/BACKLOG.md` 前 4 字节 `23 20 E4 BB`（不再有 `EF BB BF`） |

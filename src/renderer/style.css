@@ -227,6 +227,13 @@ body.no-landing #pet.landing {
   transform: translate(-50%, 0);
 }
 
+/* BUG-026：聊天失败时可点击气泡（打开控制中心填 Key） */
+#bubble.clickable {
+  pointer-events: auto;
+  cursor: pointer;
+  border: 1px solid rgba(240, 96, 60, 0.45);
+}
+
 /* 气泡小尾巴，指向角色 */
 #bubble::after {
   content: "";

@@ -76,6 +76,11 @@ app.whenReady().then(() => {
     BrowserWindow.fromWebContents(event.sender)?.minimize();
   });
 
+  // BUG-026：点击桌宠气泡里的「去设置」入口
+  ipcMain.on("pet:open-settings", () => {
+    openSettingsWindow();
+  });
+
   // P1-11：先挂上交互区域监听再建窗口，避免渲染层第一次推送丢失
   registerInteractiveRegionIpc();
 
@@ -184,18 +189,31 @@ app.whenReady().then(() => {
   });
 });
 
-app.on("window-all-closed", () => {
+/** 退出清理：停掉所有常驻定时器，并强制销毁带 close 拦截的辅助窗口 */
+function cleanupForExit(): void {
   stopHitTesting?.();
+  stopHitTesting = null;
   stopWatchingDisplays?.();
+  stopWatchingDisplays = null;
   stopPerfSampling?.();
+  stopPerfSampling = null;
   stopSizeGuard?.();
+  stopSizeGuard = null;
   destroyTray();
   destroySettingsWindow();
   destroyQuickPanel();
+}
+
+app.on("window-all-closed", () => {
+  cleanupForExit();
   app.quit();
 });
 
-// 退出前把还在 500ms 防抖窗口里的对话记录写掉（P2-10）
+// 退出前把还在 500ms 防抖窗口里的对话记录写掉（P2-10）。
+// BUG-025：快捷面板 / 设置窗口的 close 拦截会 preventDefault，
+// 必须在 app.quit() 走到关闭窗口之前先把它们强制销毁，否则 quit 被拦下、
+// window-all-closed 永远不触发，进程关不掉。
 app.on("before-quit", () => {
   flushChats();
+  cleanupForExit();
 });
