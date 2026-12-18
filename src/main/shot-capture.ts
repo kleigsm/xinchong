@@ -9,7 +9,7 @@ import { updateSettings } from "./store";
  * T4 视觉基线截图（**仅开发期**：`XINCHONG_CAPTURE_BASELINES=1`）。
  *
  * 为什么要自动化：`docs/testing/visual-checklist.md` 要求每个界面都有基准图，
- * 手工一张张截既慢又容易漏（7 个设置页 × 浅/深主题 + 高对比度 + 快捷面板 + 3 种光晕）。
+ * 手工一张张截既慢又容易漏（8 个设置页 × 浅/深主题 + 高对比度 + 快捷面板 + 3 种光晕）。
  * 这里用 `webContents.capturePage()` 直接抓窗口内容，不依赖系统焦点、不被其他窗口遮挡。
  *
  * 产物：`docs/testing/shots/*.png`（进仓库，作为"改 UI 后该长什么样"的参照）
@@ -17,9 +17,10 @@ import { updateSettings } from "./store";
 
 const PAGE_ORDER = [
   "pets",
-  "hall",
+  "appearance",
   "sound",
   "behavior",
+  "chat",
   "system",
   "privacy",
   "about",
@@ -47,7 +48,7 @@ async function save(win: BrowserWindow, name: string): Promise<void> {
   console.log(`[shots] ${name}.png`);
 }
 
-/** 设置窗：浅/深两套主题 × 7 个一级 tab 逐页截图，再补一张高对比度 */
+/** 设置窗：浅/深两套主题 × 8 个一级 tab 逐页截图，再补一张高对比度 */
 async function captureSettings(): Promise<void> {
   const win = openSettingsWindow();
   await new Promise<void>((resolve) => win.webContents.once("did-finish-load", () => resolve()));
@@ -81,7 +82,7 @@ async function captureSettings(): Promise<void> {
   await loaded;
   await wait(1200);
   await win.webContents.executeJavaScript(
-    `document.querySelector('#nav [data-page="behavior"]')?.click();`,
+    `document.querySelector('#nav [data-page="appearance"]')?.click();`,
   );
   await wait(500);
   await win.webContents.executeJavaScript(

@@ -58,12 +58,16 @@ describe("chatFailureText（BUG-026）", () => {
     expect(text).toContain("没配 API Key");
     expect(text).toContain("控制中心");
     expect(text).toContain("聊天");
+    expect(text).toContain("控制中心 → 聊天");
+    expect(text).not.toContain("系统 → 聊天");
   });
 
   it("Key 无效：明确说无效/过期，并给设置入口路径", () => {
     const text = chatFailureText("unauthorized");
     expect(text).toContain("无效或已过期");
     expect(text).toContain("控制中心");
+    expect(text).toContain("控制中心 → 聊天");
+    expect(text).not.toContain("系统 → 聊天");
   });
 
   it("限流 / 超时 / 断网 / 空回复都有人话", () => {

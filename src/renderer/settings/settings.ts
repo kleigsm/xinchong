@@ -18,8 +18,16 @@ declare global {
   }
 }
 
-/** 控制中心 7 个一级 tab（沉浸式布局 P1 + P1-13 隐私独立分区） */
-type Page = "pets" | "hall" | "sound" | "behavior" | "system" | "privacy" | "about";
+/** 控制中心 8 个一级 tab（2026-12-18：外观合并显示设置、聊天独立、隐私独立） */
+type Page =
+  | "pets"
+  | "appearance"
+  | "sound"
+  | "behavior"
+  | "chat"
+  | "system"
+  | "privacy"
+  | "about";
 
 let settings: Settings;
 let pets: PetListItem[] = [];
@@ -497,7 +505,9 @@ function pageAppearance(): string {
 
   return `
     <h2 class="page-title">外观</h2>
-    <p class="page-sub">让它淡一点、快一点，或者换一圈喜欢的颜色。</p>
+    <p class="page-sub">让它淡一点、快一点，或者换一圈喜欢的颜色；想换新形象，也可以去官网外观大厅逛逛。</p>
+
+    ${pageHallEntry()}
 
     ${card(
       "界面主题",
@@ -943,16 +953,6 @@ async function pageChat(): Promise<string> {
     )}
 
     ${card(
-      "隐私",
-      "🔒",
-      row(
-        "完整隐私说明",
-        `<button class="btn small" data-action="goto-privacy">打开隐私页</button>`,
-        "Key 用 Windows DPAPI 加密保存在本机，不会上传；只有你主动说话时才连 api.deepseek.com",
-      ),
-    )}
-
-    ${card(
       "怎么用",
       "？",
       `<div class="note">
@@ -1338,28 +1338,28 @@ async function pageHome(): Promise<string> {
     ${await pagePersonality()}`;
 }
 
-/** 外观大厅：轻量化——客户端不内置画廊数据，只提供官网入口（P2-16） */
-function pageHall(): string {
-  return `
-    <h2 class="page-title">外观大厅</h2>
-    <p class="page-sub">浏览、下载、投稿大家分享的桌宠形象。</p>
-    <div class="hall-entry">
-      <div class="hall-entry-title">外观大厅在浏览器里打开</div>
-      <p class="hall-entry-desc">为了不增加客户端体积，画廊由芯宠官网提供。你可以在网页里浏览、下载或上传形象；
-      下载的立绘或雪碧图，回到「我的形象」页导入即可。网页与芯宠同步，不需要额外安装。</p>
-      <div class="hall-entry-url">${HALL_URL}</div>
-      <button class="btn primary" data-action="open-hall">打开官网外观大厅</button>
-    </div>`;
+/** 外观大厅：轻量化——客户端不内置画廊数据，只在「外观」页保留一个官网入口（P2-16） */
+function pageHallEntry(): string {
+  return card(
+    "外观大厅",
+    "✦",
+    row(
+      "去官网逛更多桌宠形象",
+      `<button class="btn primary" data-action="open-hall">打开官网外观大厅</button>`,
+      "浏览、下载、投稿大家分享的桌宠形象；网页由芯宠官网提供，下载后回到「我的形象」导入即可",
+    ) + `<div class="hall-entry-url">${HALL_URL}</div>`,
+  );
 }
 
 /* ---------------- 渲染与事件 ---------------- */
 
 const renderers: Record<Page, () => string | Promise<string>> = {
   pets: pageHome,
-  hall: pageHall,
+  appearance: pageAppearance,
   sound: pageSound,
-  behavior: async () => `${pageBehavior()}${pageAppearance()}`,
-  system: async () => `${await pageSystem()}${await pageChat()}`,
+  behavior: pageBehavior,
+  chat: pageChat,
+  system: pageSystem,
   privacy: pagePrivacy,
   about: async () => `${pageAbout()}${pageHelp()}`,
 };
@@ -1381,7 +1381,7 @@ async function render(page: Page): Promise<void> {
   }
   content.innerHTML = await renderers[page]();
   content.scrollTop = 0;
-  if (page === "behavior") requestAnimationFrame(drawGlowPetCanvas);
+  if (page === "appearance") requestAnimationFrame(drawGlowPetCanvas);
   // 切页打一行：排查键盘导航/深链问题时有据可查（控制台会转发到主进程日志）
   console.log(`[settings] page=${page}`);
 }
