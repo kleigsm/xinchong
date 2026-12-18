@@ -1776,14 +1776,18 @@ async function pageHome(): Promise<string> {
 
 /** 外观大厅：轻量化——客户端不内置画廊数据，只在「外观」页保留一个官网入口（P2-16） */
 function pageHallEntry(): string {
+  const globe =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c3 3.2 3 14.8 0 18"/><path d="M12 3c-3 3.2-3 14.8 0 18"/></svg>';
+  const external =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3h7v7"/><path d="M10 14L21 3"/><path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/></svg>';
   return card(
     "外观大厅",
-    "✦",
+    globe,
     row(
       "去官网逛更多桌宠形象",
-      `<button class="btn primary" data-action="open-hall">打开官网外观大厅</button>`,
+      `<button class="btn primary" data-action="open-hall">${external}打开官网外观大厅</button>`,
       "浏览、下载、投稿大家分享的桌宠形象；网页由芯宠官网提供，下载后回到「我的形象」导入即可",
-    ) + `<div class="hall-entry-url">${HALL_URL}</div>`,
+    ) + `<div class="hall-entry-url">${globe}${HALL_URL}</div>`,
   );
 }
 

@@ -49,13 +49,14 @@ body {
 .brand {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   padding: 2px 8px 20px;
 }
 
 .logo {
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
   border-radius: 10px;
   background: var(--accent);
   color: #fff;
@@ -64,6 +65,13 @@ body {
   align-items: center;
   justify-content: center;
   font-size: 15px;
+  overflow: hidden;
+}
+
+.logo img {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
 .brand-text {
@@ -149,6 +157,13 @@ body {
   box-shadow: var(--shadow);
   padding: 18px 18px 14px;
   margin-bottom: 16px;
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.card:hover {
+  border-color: color-mix(in srgb, var(--accent) 18%, var(--line));
 }
 
 .card-title {
@@ -161,15 +176,21 @@ body {
 }
 
 .card-title .icon {
-  width: 20px;
-  height: 20px;
-  border-radius: 6px;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  border-radius: 7px;
   background: var(--accent-soft);
   color: var(--accent);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 12px;
+}
+
+.card-title .icon svg {
+  width: 14px;
+  height: 14px;
 }
 
 /* 设置行 */
@@ -299,6 +320,9 @@ input[type="range"] {
 
 button.btn {
   appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   border: 1px solid var(--line);
   background: #fff;
   color: #4a4a50;
@@ -311,6 +335,12 @@ button.btn {
     background 140ms ease,
     border-color 140ms ease,
     transform 100ms ease;
+}
+
+button.btn svg {
+  width: 13px;
+  height: 13px;
+  flex: 0 0 auto;
 }
 
 button.btn:hover {
@@ -1054,8 +1084,8 @@ body {
   flex: 0 0 58px;
   display: flex;
   align-items: center;
-  gap: 18px;
-  padding: 0 12px 0 18px;
+  gap: 14px;
+  padding: 0 12px 0 16px;
   background: var(--topbar-bg);
   border-bottom: 1px solid var(--line);
   backdrop-filter: blur(18px);
@@ -1083,11 +1113,12 @@ body {
 .tabs .nav-item {
   position: relative;
   height: 100%;
-  padding: 0 15px;
+  padding: 0 14px;
   border-radius: 0;
   background: transparent;
   color: var(--muted);
   font-size: 13px;
+  transition: color 140ms ease;
 }
 
 .tabs .nav-item:hover {
@@ -1124,14 +1155,20 @@ body {
 }
 
 .win-btn {
-  width: 34px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 10px;
   background: transparent;
   color: var(--muted);
   font-size: 13px;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background 140ms ease,
+    color 140ms ease;
 }
 
 .win-btn:hover {
@@ -1323,15 +1360,24 @@ body {
 
 /* 外观大厅：官网入口（轻量化，不内置画廊数据） */
 .hall-entry-url {
-  display: block;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   width: fit-content;
   margin: 2px 0 2px;
   font-size: 12px;
   color: var(--muted);
   background: var(--card-2);
+  border: 1px solid var(--line);
   border-radius: 8px;
   padding: 5px 10px;
   user-select: text;
+}
+
+.hall-entry-url svg {
+  width: 13px;
+  height: 13px;
+  flex: 0 0 auto;
 }
 
 @media (max-width: 960px) {
