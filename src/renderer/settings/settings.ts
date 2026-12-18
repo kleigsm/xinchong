@@ -18,8 +18,8 @@ declare global {
   }
 }
 
-/** 控制中心 6 个一级 tab（沉浸式布局 P1） */
-type Page = "pets" | "hall" | "sound" | "behavior" | "system" | "about";
+/** 控制中心 7 个一级 tab（沉浸式布局 P1 + P1-13 隐私独立分区） */
+type Page = "pets" | "hall" | "sound" | "behavior" | "system" | "privacy" | "about";
 
 let settings: Settings;
 let pets: PetListItem[] = [];
@@ -592,9 +592,6 @@ async function pageSound(): Promise<string> {
   const voicePercent = Math.round((settings.voiceVolume ?? 1) * 100);
   const userPacks = await window.api.soundPacks();
 
-  // P2-8：音频文件还没生成时不出声，这里把预期说清楚，免得用户以为开关坏了
-  const voiceHint = "语音素材还没生成：现在打开也不会出声，音频包放进程序后自动生效。";
-
   // 内置主题 + 用户导入的包，一起放进同一个选择器（P2-11）
   const themeOptions = [
     ...SOUND_THEMES.map((theme) => ({ value: theme.id as string, label: theme.label })),
@@ -665,8 +662,7 @@ async function pageSound(): Promise<string> {
              <input type="range" min="0" max="100" step="5" value="${voicePercent}" data-action="voice-volume" />
              <span class="range-value" id="voice-volume-value">${voicePercent}%</span>
            </div>
-         </div>` +
-        `<div class="note">${voiceHint}</div>`,
+         </div>`,
     )}
 
     ${card(
@@ -1268,7 +1264,8 @@ const renderers: Record<Page, () => string | Promise<string>> = {
   hall: pageHall,
   sound: pageSound,
   behavior: async () => `${pageBehavior()}${pageAppearance()}`,
-  system: async () => `${await pageSystem()}${await pageChat()}${await pagePrivacy()}`,
+  system: async () => `${await pageSystem()}${await pageChat()}`,
+  privacy: pagePrivacy,
   about: async () => `${pageAbout()}${pageHelp()}`,
 };
 
@@ -1632,7 +1629,7 @@ function bindEvents(): void {
         });
     }
 
-    if (action === "goto-privacy") void render("system");
+    if (action === "goto-privacy") void render("privacy");
 
     if (action === "privacy-clear") {
       void clearPrivacy((el.dataset.target ?? "all") as PrivacyClearTarget);
