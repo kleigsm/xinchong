@@ -1,6 +1,6 @@
 import type { BrowserWindow } from "electron";
 import { screen } from "electron";
-import { clampToVisibleArea, normalizeWindowSize } from "./window";
+import { clampToVisibleArea, normalizeWindowSize, savePetPosition } from "./window";
 
 /**
  * 监听显示器变化（插拔、分辨率、缩放调整），把窗口拉回可见区域。
@@ -13,6 +13,8 @@ export function watchDisplays(win: BrowserWindow): () => void {
     // 缩放变化时 Electron 可能按 DPR 改窗口尺寸：先钉回基线，再夹回可见区
     normalizeWindowSize(win);
     clampToVisibleArea(win);
+    // BUG-031：显示器变化被夹回后，把新位置也保存，下次不要再用失效的旧坐标
+    savePetPosition(win);
   };
 
   screen.on("display-added", handler);

@@ -1,5 +1,6 @@
 import { BrowserWindow } from "electron";
 import { join } from "node:path";
+import { setSettingsWindowVisible } from "./window";
 
 /**
  * 设置窗口。
@@ -47,6 +48,11 @@ export function openSettingsWindow(): BrowserWindow {
     win.show();
     win.focus();
   });
+
+  // BUG-030：控制中心显示时把桌宠从置顶层放下来，隐藏后再按显示模式恢复。
+  // 用事件监听覆盖所有打开 / 隐藏入口（X、Esc、快捷面板隐藏、托盘收起……）。
+  win.on("show", () => setSettingsWindowVisible(true));
+  win.on("hide", () => setSettingsWindowVisible(false));
   win.webContents.on("did-fail-load", (_e, code, desc, url) => {
     console.error(`[settings] 页面加载失败 ${code} ${desc} ${url}`);
   });
@@ -110,4 +116,5 @@ export function destroySettingsWindow(): void {  if (settingsWindow && !settings
     settingsWindow.destroy();
   }
   settingsWindow = null;
+  setSettingsWindowVisible(false);
 }

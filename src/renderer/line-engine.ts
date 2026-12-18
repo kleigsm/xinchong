@@ -23,6 +23,16 @@ const NIGHT_START_HOUR = 22;
 const NIGHT_END_HOUR = 5;
 
 /**
+ * click 池在冷却期内用尽时，接着从这些场景里补「轻量回应」。
+ *
+ * P2-7 验收要求连续点 15 次不重复，但每个性格的 click 只有 12 句；
+ * 13 次开始若直接放宽冷却就会轮回到前 3 句。idleLong / stretch 的台词
+ * 同样是面对用户时的自言自语式短句（「你在忙吗」「……我等你很久了」），
+ * 接在连点后面不违和，也都有现成录音，不会新增「有台词没声音」的洞。
+ */
+const CLICK_CHATTER_FALLBACKS: Scene[] = ["idleLong", "stretch"];
+
+/**
  * 话术引擎：按「性格 × 场景」从台词库挑一句。
  *
  * 规则见 docs/tasks/p2-5-line-engine.md 第四节。
@@ -55,7 +65,19 @@ export class LineEngine {
     if (source === null) return null;
 
     const nowMs = this.now().getTime();
-    const picked = this.pickFrom(source, this.bank[source] ?? [], nowMs);
+    // 普通场景沿用旧语义：冷却把库锁死时宁可重复也不哑掉。
+    // click 是唯一需要「连续 15 次不重复」的场景：先严格挑 click；
+    // 挑不到再接力 idleLong / stretch，全都不行才放宽冷却重复（永远不返回 null）。
+    const strict = scene === "click";
+    let picked = this.pickFrom(source, this.bank[source] ?? [], nowMs, strict);
+    if (picked === null && strict) {
+      for (const fallback of CLICK_CHATTER_FALLBACKS) {
+        if (!this.hasScene(fallback)) continue;
+        picked = this.pickFrom(fallback, this.bank[fallback] ?? [], nowMs, true);
+        if (picked !== null) break;
+      }
+      if (picked === null) picked = this.pickFrom(source, this.bank[source] ?? [], nowMs, false);
+    }
     if (picked !== null) this.lastSeenAt.set(picked, nowMs);
     return picked;
   }
@@ -97,7 +119,7 @@ export class LineEngine {
     return this.hasScene("click") ? "click" : null;
   }
 
-  private pickFrom(source: Scene, pool: string[], nowMs: number): string | null {
+  private pickFrom(source: Scene, pool: string[], nowMs: number, strict = false): string | null {
     if (pool.length === 0) return null;
 
     // 有效历史长度 = min(historySize, 库长-1)：库小时退化成「轮换」（规则 1/2）
@@ -109,12 +131,18 @@ export class LineEngine {
     // P2-7：先按本场景历史过滤，再按全局冷却过滤
     let available = indices.filter((index) => !history.includes(index) && this.isCooled(index, pool, nowMs));
 
-    // 冷却把库锁死时（库很小 / 刚说完一轮）放宽冷却：宁可重复，也不能哑掉
-    if (available.length === 0) {
-      available = indices.filter((index) => !history.includes(index));
+    // strict：舞台池还有未用过的句子，但都在冷却里 → 返回 null 交给上层接力。
+    // 这里不能碰 recent，否则失败的尝试会污染该池的历史。
+    if (strict) {
+      if (available.length === 0) return null;
+    } else {
+      // 冷却把库锁死时（库很小 / 刚说完一轮）放宽冷却：宁可重复，也不能哑掉
+      if (available.length === 0) {
+        available = indices.filter((index) => !history.includes(index));
+      }
+      // 库只有一条：也只能说它
+      if (available.length === 0) available = indices;
     }
-    // 库只有一条：也只能说它
-    if (available.length === 0) available = indices;
 
     const picked = available[Math.floor(this.random() * available.length)];
 

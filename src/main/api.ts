@@ -199,6 +199,9 @@ export function registerSettingsApi(getWindow: () => BrowserWindow | null): void
       alwaysOnTop: true,
       // P1-9 显示模式也一起回默认
       displayMode: "floating",
+      // BUG-031：恢复默认设置时位置也回默认右下角（下次启动 / 下次重置生效）
+      petPositionX: null,
+      petPositionY: null,
       // P2-12 生命感五项同样回默认（全开）
       presenceGaze: true,
       presenceBlink: true,

@@ -1,0 +1,419 @@
+{
+  "at": "2026-12-18T12:34:49.786Z",
+  "checks": {
+    "BUG-030 initial: settings visible → pet temporarily not always-on-top": {
+      "pass": true,
+      "detail": {
+        "pet": {
+          "title": "芯宠",
+          "visible": true,
+          "onTop": false,
+          "bounds": {
+            "x": 1267,
+            "y": 667,
+            "width": 322,
+            "height": 342
+          },
+          "hwnd": "4A0982"
+        },
+        "settings": {
+          "title": "芯宠 · 控制中心",
+          "visible": true,
+          "onTop": false,
+          "bounds": {
+            "x": 333,
+            "y": 183,
+            "width": 1040,
+            "height": 702
+          },
+          "hwnd": "350854"
+        }
+      }
+    },
+    "BUG-029 same-page reload keeps scrollTop": {
+      "pass": true,
+      "detail": {
+        "scrollProbe": {
+          "top": 500,
+          "height": 2216,
+          "client": 644
+        },
+        "before": 500,
+        "afterHighContrast": 500,
+        "hcSetting": true,
+        "afterHcOff": 500,
+        "afterDisplayMode": 500,
+        "afterSwitchTab": 0
+      }
+    },
+    "BUG-029 switching tab still goes top": {
+      "pass": true,
+      "detail": {
+        "scrollProbe": {
+          "top": 500,
+          "height": 2216,
+          "client": 644
+        },
+        "before": 500,
+        "afterHighContrast": 500,
+        "hcSetting": true,
+        "afterHcOff": 500,
+        "afterDisplayMode": 500,
+        "afterSwitchTab": 0
+      }
+    },
+    "BUG-032 system page resource numbers say they include control center": {
+      "pass": true,
+      "detail": "系统\n\n启动方式、资源占用和数据位置。\n\n⏻\n启动\n开机自启\n登录 Windows 后自动启动芯宠\n▤\n资源占用\nCPU\n占单核百分比；当前为全部芯宠进程合计（含打开的控制中心）\n0%\n内存\n全部 6 个芯宠进程合计，含控制中心等窗口；不是「仅桌宠常驻」口径\n591 MB\n▤\n数据\n配置与角色目录\nD:\\xinchongup\\.t\\audit\\profile-fix-ui\n打开\n运行日志\n反馈问题时附上最后几行\n打开\n🩺\n诊断\n导出诊断包\n打包版本、系统信息、设置（已脱敏）、运行日志、崩溃日志，压成一个 zip；发给我就能定位问题\n导出\n!\n危险操作\n恢复默认设置\n会清除外观、音量、性格、行为等设置，不删除导入的角色\n重置"
+    },
+    "BUG-033 main.log rotates at >1MB, keeps exactly one previous generation": {
+      "pass": true,
+      "detail": {
+        "beforeRotation": {
+          "main": 6808,
+          "one": 1100000,
+          "two": -1,
+          "oneHasSeed": true
+        },
+        "afterRotation": {
+          "main": 66,
+          "one": 1371808,
+          "two": -1,
+          "oneHasSeed2": true
+        },
+        "logsItem": {
+          "id": "logs",
+          "label": "运行日志",
+          "what": "排错用；可能包含本机路径，不含对话内容",
+          "path": "main.log",
+          "exists": true,
+          "bytes": 1371874,
+          "files": 2,
+          "clearable": true
+        },
+        "privacyTotal": 1372780,
+        "runtimeItem": {
+          "id": "runtime",
+          "label": "其它运行时文件",
+          "what": "Electron 自带的缓存（字体、GPU、会话等），不含你的内容；不统计大小",
+          "path": ".",
+          "exists": true,
+          "bytes": 0,
+          "files": 19,
+          "clearable": false
+        }
+      }
+    },
+    "BUG-033 privacy inventory counts main.log.1 too and does not call it a runtime file": {
+      "pass": true,
+      "detail": {
+        "logsItem": {
+          "id": "logs",
+          "label": "运行日志",
+          "what": "排错用；可能包含本机路径，不含对话内容",
+          "path": "main.log",
+          "exists": true,
+          "bytes": 1371874,
+          "files": 2,
+          "clearable": true
+        },
+        "sum": 1371874
+      }
+    },
+    "BUG-030 overlap: settings window receives the click/point, not always-on-top pet": {
+      "pass": true,
+      "detail": {
+        "pet": {
+          "title": "芯宠",
+          "visible": true,
+          "onTop": false,
+          "bounds": {
+            "x": 1103,
+            "y": 625,
+            "width": 323,
+            "height": 343
+          },
+          "hwnd": "4A0982"
+        },
+        "settings": {
+          "title": "芯宠 · 控制中心",
+          "visible": true,
+          "onTop": false,
+          "bounds": {
+            "x": 333,
+            "y": 183,
+            "width": 1040,
+            "height": 702
+          },
+          "hwnd": "350854"
+        },
+        "overlap": {
+          "x": 1238,
+          "y": 755,
+          "width": 270,
+          "height": 260
+        },
+        "probeWhileOpen": {
+          "hwnd": "4A0982",
+          "hit": "2D0960",
+          "root": "350854",
+          "hitIsSelf": false,
+          "transparent": true,
+          "layered": true
+        }
+      }
+    },
+    "BUG-030 changing display mode while settings open does not re-cover it": {
+      "pass": true,
+      "detail": {
+        "windowModeOnTop": false,
+        "backToFloatingWhileSettingsOpen": false
+      }
+    },
+    "BUG-030 hiding settings restores pet always-on-top (probe point is the transparent upper area, so floating click-through is expected)": {
+      "pass": true,
+      "detail": {
+        "pet": {
+          "title": "芯宠",
+          "visible": true,
+          "onTop": true,
+          "bounds": {
+            "x": 1103,
+            "y": 625,
+            "width": 323,
+            "height": 343
+          },
+          "hwnd": "4A0982"
+        },
+        "settings": {
+          "title": "芯宠 · 控制中心",
+          "visible": false,
+          "onTop": false,
+          "bounds": {
+            "x": 333,
+            "y": 183,
+            "width": 1040,
+            "height": 702
+          },
+          "hwnd": "350854"
+        },
+        "probeAfterHide": {
+          "hwnd": "4A0982",
+          "hit": "B0248",
+          "root": "90492",
+          "hitIsSelf": false,
+          "transparent": true,
+          "layered": true
+        }
+      }
+    },
+    "BUG-030 reopening settings suppresses pet again": {
+      "pass": true,
+      "detail": {
+        "pet": {
+          "title": "芯宠",
+          "visible": true,
+          "onTop": false,
+          "bounds": {
+            "x": 1103,
+            "y": 625,
+            "width": 323,
+            "height": 343
+          },
+          "hwnd": "4A0982"
+        },
+        "settings": {
+          "title": "芯宠 · 控制中心",
+          "visible": true,
+          "onTop": false,
+          "bounds": {
+            "x": 333,
+            "y": 183,
+            "width": 1040,
+            "height": 702
+          },
+          "hwnd": "350854"
+        }
+      }
+    }
+  },
+  "zOrderInitial": {
+    "pet": {
+      "title": "芯宠",
+      "visible": true,
+      "onTop": false,
+      "bounds": {
+        "x": 1267,
+        "y": 667,
+        "width": 322,
+        "height": 342
+      },
+      "hwnd": "4A0982"
+    },
+    "settings": {
+      "title": "芯宠 · 控制中心",
+      "visible": true,
+      "onTop": false,
+      "bounds": {
+        "x": 333,
+        "y": 183,
+        "width": 1040,
+        "height": 702
+      },
+      "hwnd": "350854"
+    }
+  },
+  "scroll": {
+    "scrollProbe": {
+      "top": 500,
+      "height": 2216,
+      "client": 644
+    },
+    "before": 500,
+    "afterHighContrast": 500,
+    "hcSetting": true,
+    "afterHcOff": 500,
+    "afterDisplayMode": 500,
+    "afterSwitchTab": 0
+  },
+  "systemText": "系统\n\n启动方式、资源占用和数据位置。\n\n⏻\n启动\n开机自启\n登录 Windows 后自动启动芯宠\n▤\n资源占用\nCPU\n占单核百分比；当前为全部芯宠进程合计（含打开的控制中心）\n0%\n内存\n全部 6 个芯宠进程合计，含控制中心等窗口；不是「仅桌宠常驻」口径\n591 MB\n▤\n数据\n配置与角色目录\nD:\\xinchongup\\.t\\audit\\profile-fix-ui\n打开\n运行日志\n反馈问题时附上最后几行\n打开\n🩺\n诊断\n导出诊断包\n打包版本、系统信息、设置（已脱敏）、运行日志、崩溃日志，压成一个 zip；发给我就能定位问题\n导出\n!\n危险操作\n恢复默认设置\n会清除外观、音量、性格、行为等设置，不删除导入的角色\n重置",
+  "rotation": {
+    "beforeRotation": {
+      "main": 6808,
+      "one": 1100000,
+      "two": -1,
+      "oneHasSeed": true
+    },
+    "afterRotation": {
+      "main": 66,
+      "one": 1371808,
+      "two": -1,
+      "oneHasSeed2": true
+    },
+    "logsItem": {
+      "id": "logs",
+      "label": "运行日志",
+      "what": "排错用；可能包含本机路径，不含对话内容",
+      "path": "main.log",
+      "exists": true,
+      "bytes": 1371874,
+      "files": 2,
+      "clearable": true
+    },
+    "privacyTotal": 1372780,
+    "runtimeItem": {
+      "id": "runtime",
+      "label": "其它运行时文件",
+      "what": "Electron 自带的缓存（字体、GPU、会话等），不含你的内容；不统计大小",
+      "path": ".",
+      "exists": true,
+      "bytes": 0,
+      "files": 19,
+      "clearable": false
+    }
+  },
+  "zOrderOverlap": {
+    "pet": {
+      "title": "芯宠",
+      "visible": true,
+      "onTop": false,
+      "bounds": {
+        "x": 1103,
+        "y": 625,
+        "width": 323,
+        "height": 343
+      },
+      "hwnd": "4A0982"
+    },
+    "settings": {
+      "title": "芯宠 · 控制中心",
+      "visible": true,
+      "onTop": false,
+      "bounds": {
+        "x": 333,
+        "y": 183,
+        "width": 1040,
+        "height": 702
+      },
+      "hwnd": "350854"
+    },
+    "overlap": {
+      "x": 1238,
+      "y": 755,
+      "width": 270,
+      "height": 260
+    },
+    "probeWhileOpen": {
+      "hwnd": "4A0982",
+      "hit": "2D0960",
+      "root": "350854",
+      "hitIsSelf": false,
+      "transparent": true,
+      "layered": true
+    }
+  },
+  "zOrderModeSwitch": {
+    "windowModeOnTop": false,
+    "backToFloatingWhileSettingsOpen": false
+  },
+  "zOrderAfterHide": {
+    "pet": {
+      "title": "芯宠",
+      "visible": true,
+      "onTop": true,
+      "bounds": {
+        "x": 1103,
+        "y": 625,
+        "width": 323,
+        "height": 343
+      },
+      "hwnd": "4A0982"
+    },
+    "settings": {
+      "title": "芯宠 · 控制中心",
+      "visible": false,
+      "onTop": false,
+      "bounds": {
+        "x": 333,
+        "y": 183,
+        "width": 1040,
+        "height": 702
+      },
+      "hwnd": "350854"
+    },
+    "probeAfterHide": {
+      "hwnd": "4A0982",
+      "hit": "B0248",
+      "root": "90492",
+      "hitIsSelf": false,
+      "transparent": true,
+      "layered": true
+    }
+  },
+  "zOrderReopen": {
+    "pet": {
+      "title": "芯宠",
+      "visible": true,
+      "onTop": false,
+      "bounds": {
+        "x": 1103,
+        "y": 625,
+        "width": 323,
+        "height": 343
+      },
+      "hwnd": "4A0982"
+    },
+    "settings": {
+      "title": "芯宠 · 控制中心",
+      "visible": true,
+      "onTop": false,
+      "bounds": {
+        "x": 333,
+        "y": 183,
+        "width": 1040,
+        "height": 702
+      },
+      "hwnd": "350854"
+    }
+  }
+}

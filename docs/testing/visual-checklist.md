@@ -20,7 +20,7 @@
 | 3 | 声音（音量 / 台词发声 / 台词声音包 / 音效主题 / 自定义音效包 / 安静模式） | [浅色 `shots/settings-sound-light.png`](shots/settings-sound-light.png) / [深色 `shots/settings-sound-dark.png`](shots/settings-sound-dark.png) | 台词发声卡片不出现「素材还没生成」提示；**台词声音包**卡片有内置/已导入列表、授权确认勾选框与导入按钮；音效主题胶囊不换行；滑块百分比跟着变 |
 | 4 | 行为（作息 / 说话 / 手势） | [浅色 `shots/settings-behavior-light.png`](shots/settings-behavior-light.png) / [深色 `shots/settings-behavior-dark.png`](shots/settings-behavior-dark.png) | 只有三张行为卡（作息、说话、手势）；不出现界面主题、显示、光晕、生命感、摸头手掌或聊天内容 |
 | 5 | 聊天（API Key + 对话记录 + 怎么用） | [浅色 `shots/settings-chat-light.png`](shots/settings-chat-light.png) / [深色 `shots/settings-chat-dark.png`](shots/settings-chat-dark.png) | 是**独立一级 tab**；只有 API Key / 对话记录 / 怎么用三张卡，**没有「隐私」卡片或「打开隐私页」按钮**；Key 输入框与按钮对齐、对话记录列表滚动 |
-| 6 | 系统（启动 / 资源占用 / 数据 / 诊断 / 危险操作） | [浅色 `shots/settings-system-light.png`](shots/settings-system-light.png) / [深色 `shots/settings-system-dark.png`](shots/settings-system-dark.png) | 只有系统自身内容，没有聊天 / API Key / 对话记录；路径文本不溢出 |
+| 6 | 系统（启动 / 资源占用 / 数据 / 诊断 / 危险操作） | [浅色 `shots/settings-system-light.png`](shots/settings-system-light.png) / [深色 `shots/settings-system-dark.png`](shots/settings-system-dark.png) | 只有系统自身内容，没有聊天 / API Key / 对话记录；路径文本不溢出；资源占用写明「全部芯宠进程合计（含控制中心）/不是仅桌宠常驻口径」 |
 | 7 | 隐私（独立一级 tab） | [浅色 `shots/settings-privacy-light.png`](shots/settings-privacy-light.png) / [深色 `shots/settings-privacy-dark.png`](shots/settings-privacy-dark.png) | 顶部导航「隐私」是**独立一项**；聊天 Key 加密保存与出网说明留在本页；数据清单表格含「我导入的声音包」、出网状态提示条、危险操作红色按钮 |
 | 8 | 关于（关于 + 怎么玩） | [浅色 `shots/settings-about-light.png`](shots/settings-about-light.png) / [深色 `shots/settings-about-dark.png`](shots/settings-about-dark.png) | 版本号/KV 对齐、开源链接可点、怎么玩步骤卡片间距一致 |
 

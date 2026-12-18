@@ -44,3 +44,14 @@ export function escapeAction(activeTagName: string | null | undefined): "blur" |
   const tag = (activeTagName ?? "").toUpperCase();
   return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" ? "blur" : "close";
 }
+
+/**
+ * 重渲染后滚动位置（BUG-029）。
+ *
+ * 设置项改动会 reload 整页；同一个 tab 重渲染要留在原地，
+ * 只有切到别的 tab 才回到页顶。
+ */
+export function scrollTopAfterRender(previousPage: string, nextPage: string, currentScrollTop: number): number {
+  if (previousPage !== nextPage) return 0;
+  return Number.isFinite(currentScrollTop) && currentScrollTop > 0 ? currentScrollTop : 0;
+}

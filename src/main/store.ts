@@ -33,6 +33,9 @@ const DEFAULTS: Settings = {
   alwaysOnTop: true,
   /** P1-9 显示模式：默认全局悬浮，和以前的行为一致 */
   displayMode: "floating",
+  /** BUG-031：还没拖过就没有保存位置，首次放主屏右下角 */
+  petPositionX: null,
+  petPositionY: null,
   glowEnabled: true,
   glowFollow: true,
   glowColor: "#F06C8A",
@@ -85,6 +88,11 @@ function readVoicePack(value: unknown): string | null {
   return /^[a-z0-9][a-z0-9-]{0,38}$/.test(id) ? id : null;
 }
 
+/** BUG-031：只接受有限数字，旧配置 / 手改的字符串按未保存处理 */
+function readPositionCoordinate(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? Math.round(value) : null;
+}
+
 /** 读取设置（首次读取会尝试加载磁盘文件，失败则用默认值） */
 export function getSettings(): Settings {
   if (cache) return cache;
@@ -101,6 +109,8 @@ export function getSettings(): Settings {
       displayMode: normalizeDisplayMode(parsed.displayMode),
       theme: parsed.theme === "light" || parsed.theme === "dark" ? parsed.theme : "system",
       voicePack: readVoicePack(parsed.voicePack),
+      petPositionX: readPositionCoordinate(parsed.petPositionX),
+      petPositionY: readPositionCoordinate(parsed.petPositionY),
     };
     console.log(`[store] loaded ${settingsPath()}`);
   } catch (error) {

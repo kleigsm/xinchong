@@ -6,6 +6,10 @@
 - 验证对象：最新打包版 `D:\xinchong\dist\win-unpacked\XinChong.exe`（隔离 `userData` + CDP / 主进程 inspector）；NSIS 使用 `dist\XinChong-Setup-0.1.2.exe`
 - 原始证据：`docs/testing/audits/2026-12-18/`（JSON / 命令输出 / 崩溃日志）；截图另见下方
 
+> **后续（2026-12-18 晚）**：本报告记录的 3 条未达项（P2-7 / P2-8 / P2-12）以及随后 #127 新增的 BUG-028–033
+> 已由 [`2026-12-18-bug-pool-028-033-and-acceptance-fixes.md`](2026-12-18-bug-pool-028-033-and-acceptance-fixes.md)
+> 修复并复测；本页保留当时的原始审计结论与证据。
+
 ## 结论
 
 **不能写成「全部完成 / 全部通过」。**

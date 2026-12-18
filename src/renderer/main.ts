@@ -13,6 +13,7 @@ import { DEFAULT_PERSONALITY, isPersonalityId } from "../shared/personalities";
 import { buildInteractiveRegions, type InteractiveRegion } from "../shared/interactive-regions";
 import { chatFailureText } from "../shared/chat-text";
 import type { Point, Settings } from "../shared/types";
+import type { LineBank } from "../shared/lines";
 
 // 注意：不能叫 pet，否则和 preload 暴露的 window.pet 冲突（P0-1 踩过的坑）
 const petEl = document.getElementById("pet") as HTMLElement;
@@ -37,6 +38,11 @@ const bubble = new SpeechBubble(bubbleEl, () => pushInteractiveRegions());
 const sound = new SoundPlayer(PACKS[currentPackId]);
 /** P2-8：台词发声（缺音频时静默，不影响其它功能） */
 const voice = new SpeechPlayer((id, key) => window.api.voiceFile(id, key));
+
+/** 一个角色包的全部台词（预热语音用；同一句出现在多个场景只保留一份 URL 由 cache 处理） */
+function allVoiceLines(lines: LineBank): string[] {
+  return Object.values(lines).flatMap((pool) => pool ?? []);
+}
 
 // 话术引擎：按「性格 × 场景」挑台词，换角色时 setBank 整体替换
 let lineEngine = new LineEngine(PACKS[currentPackId].lines);
@@ -428,6 +434,8 @@ function switchPersonality(id: string): void {
 
   view.setPack(pack);
   sound.setPack(pack);
+  // P2-8 延迟：切性格后立刻预热这个性格的台词音频，点击时不再临时加载
+  voice.warmUp(nextId, allVoiceLines(pack.lines));
   machine.start(); // 重新进入待机，重置睡眠计时
   sound.play("appear");
 
@@ -535,6 +543,8 @@ function applySettings(settings: Settings): void {
   }
 
   if (!usingUserPet && settings.personality) switchPersonality(settings.personality);
+  // 初始性格如果是 shy（switchPersonality 会提前 return）也要预热一次
+  voice.warmUp(currentPackId, allVoiceLines(PACKS[currentPackId].lines));
 
   if (settings.dnd) {
     bubble.show("勿扰中，先不打扰你啦", 2000);

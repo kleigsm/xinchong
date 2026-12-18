@@ -65,8 +65,30 @@ export class SpeechPlayer {
   private volume = 1;
   /** 当前正在播的元素：新台词来了直接掐掉，不排队 */
   private current: HTMLAudioElement | null = null;
+  /**
+   * P2-8 延迟优化：按 URL 复用同一个 Audio 元素。
+   *
+   * 旧实现每次播放都 `new Audio(url)` → 每次重新解析/读文件/建元素，
+   * 实测点击到播放 20–90ms，不能稳定满足 50ms。缓存 + 预热后同一资源的
+   * play() 直接走已加载好的媒体，省掉重复初始化。
+   */
+  private audioCache = new Map<string, HTMLAudioElement>();
+  /** 已预热过的「性格:URL」，避免每次切回同性格都重新 load 一遍 */
+  private warmed = new Set<string>();
   /** 找不到的台词记下来，避免每次都去 glob 表里扫一遍 */
   private missing = new Set<string>();
+  /**
+   * P2-8 延迟优化：内置台词预热到 Web Audio 的 AudioBuffer。
+   *
+   * HTMLAudioElement 即使 cache/预热也会走媒体管线，play() promise 的 resolve
+   * 仍有 20–100ms 抖动，无法稳定满足「点击后 50ms 内出声」。
+   * AudioBufferSourceNode.start() 是同步调度，不受文件解析/解码影响。
+   */
+  private ctx: AudioContext | null = null;
+  private output: GainNode | null = null;
+  private bufferCache = new Map<string, AudioBuffer>();
+  private bufferLoading = new Map<string, Promise<AudioBuffer | null>>();
+  private activeSource: AudioBufferSourceNode | null = null;
   /** P2-9 当前用户声音包；null = 内置三套音色 */
   private packId: string | null = null;
   private packFiles: Record<string, string> = {};
@@ -91,6 +113,7 @@ export class SpeechPlayer {
   setVolume(volume: number): void {
     this.volume = Math.min(1, Math.max(0, Number.isFinite(volume) ? volume : 1));
     if (this.current) this.current.volume = this.volume;
+    if (this.output) this.output.gain.value = this.volume;
   }
 
   /**
@@ -105,6 +128,23 @@ export class SpeechPlayer {
     this.packCache.clear();
     this.packLoading.clear();
     this.stop();
+  }
+
+  /**
+   * P2-8：预热某个性格会用到的全部台词音频。
+   *
+   * 只预热当前角色包真正会说的 58 条（每个音色目录里虽然存了全部 174 条，
+   * 但当前性格只会用到自己的 58 条），不加载另外两个性格的音频。
+   */
+  warmUp(personality: string, texts: string[]): void {
+    for (const text of texts) {
+      const url = resolveVoiceUrl(VOICE_FILES, personality, text);
+      if (!url) continue;
+      const key = `${personality}:${url}`;
+      if (this.warmed.has(key)) continue;
+      this.warmed.add(key);
+      void this.loadBuffer(url);
+    }
   }
 
   /** 播一句台词。没有对应音频时静默返回 false */
@@ -148,8 +188,82 @@ export class SpeechPlayer {
       return false;
     }
 
+    const buffer = this.bufferCache.get(url);
+    if (buffer) {
+      this.playBuffer(buffer, url, personality, key, text);
+      return true;
+    }
+
+    // 预热还没完成（比如刚启动就点击）：退回 HTMLAudio 路径先出声，不哑掉
+    void this.loadBuffer(url);
     this.playUrl(url, personality, key, text);
     return true;
+  }
+
+  private ensureContext(): AudioContext {
+    if (!this.ctx) {
+      this.ctx = new AudioContext({ latencyHint: "interactive" });
+      this.output = this.ctx.createGain();
+      this.output.gain.value = this.volume;
+      this.output.connect(this.ctx.destination);
+    }
+    if (this.ctx.state === "suspended") void this.ctx.resume();
+    return this.ctx;
+  }
+
+  private loadBuffer(url: string): Promise<AudioBuffer | null> {
+    const cached = this.bufferCache.get(url);
+    if (cached) return Promise.resolve(cached);
+    const pending = this.bufferLoading.get(url);
+    if (pending) return pending;
+
+    const ctx = this.ensureContext();
+    let promise: Promise<AudioBuffer | null>;
+    promise = fetch(url)
+      .then((response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.arrayBuffer();
+      })
+      .then((data) => ctx.decodeAudioData(data))
+      .then((buffer) => {
+        this.bufferCache.set(url, buffer);
+        return buffer;
+      })
+      .catch(() => null)
+      .finally(() => {
+        if (this.bufferLoading.get(url) === promise) this.bufferLoading.delete(url);
+      });
+    this.bufferLoading.set(url, promise);
+    return promise;
+  }
+
+  private playBuffer(
+    buffer: AudioBuffer,
+    url: string,
+    personality: string,
+    key: string,
+    text: string,
+  ): void {
+    this.stop();
+    const ctx = this.ensureContext();
+    if (ctx.state === "suspended") void ctx.resume();
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(this.output ?? ctx.destination);
+    source.onended = () => {
+      if (this.activeSource === source) this.activeSource = null;
+    };
+    this.activeSource = source;
+    try {
+      source.start();
+    } catch (error) {
+      console.warn(`[voice] 播放失败：${String(error)}`);
+      this.activeSource = null;
+      // 极少数设备上 WebAudio 起不来：退回 HTMLAudio，不能直接没声
+      this.playUrl(url, personality, key, text);
+      return;
+    }
+    console.log(`[voice] 播放 ${personality}/${key}（${text.slice(0, 10)}）`);
   }
 
   private playUrl(
@@ -160,8 +274,13 @@ export class SpeechPlayer {
     userPack?: string,
   ): void {
     this.stop();
-    const audio = new Audio(url);
+    const audio = this.audioForUrl(url);
     audio.volume = this.volume;
+    try {
+      audio.currentTime = 0;
+    } catch {
+      // 还没加载到可 seek 的状态时，直接从头 play 即可
+    }
     this.current = audio;
     void audio.play().then(
       () => {
@@ -177,6 +296,18 @@ export class SpeechPlayer {
         if (userPack) this.playBuiltIn(personality, key, text);
       },
     );
+  }
+
+  private audioForUrl(url: string): HTMLAudioElement {
+    let audio = this.audioCache.get(url);
+    if (!audio) {
+      audio = new Audio(url);
+      audio.preload = "auto";
+      this.audioCache.set(url, audio);
+      // 某些 Chromium 版本只设 preload 不会立刻开始读；显式 load() 触发预热
+      audio.load();
+    }
+    return audio;
   }
 
   private loadPackVoice(packId: string, key: string): Promise<string | null> {
@@ -201,9 +332,19 @@ export class SpeechPlayer {
   }
 
   private stopCurrent(): void {
-    if (!this.current) return;
-    this.current.pause();
-    this.current = null;
+    if (this.current) {
+      this.current.pause();
+      this.current = null;
+    }
+    if (this.activeSource) {
+      try {
+        this.activeSource.stop();
+      } catch {
+        // 已经播完 / 还没 start 的 source，stop 会抛，忽略
+      }
+      this.activeSource.disconnect();
+      this.activeSource = null;
+    }
   }
 
   stop(): void {

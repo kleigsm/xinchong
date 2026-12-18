@@ -10,7 +10,7 @@ import { deleteStoredPet, useBuiltInPet, useStoredPet } from "./pet-switch";
 import { showPerfDialog } from "./perf";
 import { applyAutoStart } from "./autostart";
 import { getSettings, updateSettings } from "./store";
-import { applyDisplayMode, clampToVisibleArea } from "./window";
+import { applyDisplayMode, clampToVisibleArea, savePetPosition } from "./window";
 
 /**
  * 32x32 的芯宠图标（珊瑚橙底 + 黄色桌宠头），内嵌 base64。
@@ -180,6 +180,7 @@ export function buildMenu(win: BrowserWindow): Menu {
       click: () => {
         if (!win.isVisible()) win.show();
         clampToVisibleArea(win);
+        savePetPosition(win);
         applyDisplayMode(win);
         // BUG-025（P2）：用户主动叫回时一次性置前。
         // 「仅窗口内」模式不置顶，但被其它窗口盖住时也必须能被叫到最前。

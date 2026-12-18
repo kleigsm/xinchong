@@ -177,3 +177,46 @@ describe("LineEngine 跨场景冷却（P2-7 7b）", () => {
     expect(engine.pick("drag")).toBe("甲");
   });
 });
+
+/**
+ * P2-7 验收：「连续点击 15 次，没有一句话重复」。
+ * 每个性格的 click 池只有 12 句，所以第 13 次起必须接力到有录音的轻量场景。
+ */
+describe("LineEngine click 连点接力（P2-7 验收）", () => {
+  const clock = new Date("2026-01-01T12:00:00");
+  const bank: LineBank = {
+    click: Array.from({ length: 12 }, (_, i) => `click-${i}`),
+    idleLong: Array.from({ length: 6 }, (_, i) => `idle-${i}`),
+    stretch: Array.from({ length: 5 }, (_, i) => `stretch-${i}`),
+    drag: [],
+    sleep: [],
+    morning: [],
+    night: [],
+  };
+
+  it("连续 pick('click') 15 次：15 句各不相同，第 13 次起接力 idleLong", () => {
+    const engine = new LineEngine(bank, { now: () => clock, cooldownMs: 5 * 60_000 });
+    const picked = Array.from({ length: 15 }, () => engine.pick("click"));
+    expect(new Set(picked).size).toBe(15);
+    expect(picked.slice(0, 12).every((line) => line?.startsWith("click-"))).toBe(true);
+    expect(picked.slice(12).every((line) => line?.startsWith("idle-"))).toBe(true);
+  });
+
+  it("click 用过的 idleLong 句被记住：随后真 idleLong 不会再挑到同一句", () => {
+    const engine = new LineEngine(bank, { now: () => clock, cooldownMs: 5 * 60_000 });
+    const clicks = Array.from({ length: 15 }, () => engine.pick("click"));
+    const usedByClick = new Set(clicks.slice(12));
+    for (let i = 0; i < 3; i += 1) {
+      const line = engine.pick("idleLong");
+      expect(line).not.toBeNull();
+      expect(usedByClick.has(line)).toBe(false);
+    }
+  });
+
+  it("接力池也用完时仍不会哑：最终回到 click 轮换（允许重复）", () => {
+    const engine = new LineEngine(bank, { now: () => clock, cooldownMs: 5 * 60_000 });
+    const picked = Array.from({ length: 24 }, () => engine.pick("click"));
+    expect(picked.every((line) => typeof line === "string")).toBe(true);
+    expect(new Set(picked.slice(0, 23)).size).toBe(23); // 12 click + 6 idleLong + 5 stretch
+  });
+});

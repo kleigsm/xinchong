@@ -43,9 +43,46 @@ export function clampWindowToWorkArea(
   };
 }
 
-/** 窗口实际尺寸与基线尺寸是否差超过容差（透明窗口在 Windows 上会多约 1px 边框） */
+/**
+ * 尺寸漂移容差（BUG-028）。
+ *
+ * 透明无边框窗口在 Windows 高 DPI 下会因系统取整多报 1–2px（125% 实测 320x341 → 320x343），
+ * 这是正常误差，不是被拖大。超过 2px（如 BUG-014 的 320×340 → 390×464）才校正。
+ */
+export const SIZE_DRIFT_TOLERANCE = 2;
+
+/** 窗口实际尺寸与基线尺寸是否差超过容差 */
 export function isSizeDrifted(width: number, height: number, baseline: WindowSize): boolean {
   return (
-    Math.abs(width - baseline.width) > 1 || Math.abs(height - baseline.height) > 1
+    Math.abs(width - baseline.width) > SIZE_DRIFT_TOLERANCE ||
+    Math.abs(height - baseline.height) > SIZE_DRIFT_TOLERANCE
+  );
+}
+
+/**
+ * 保存的窗口位置是否仍落在某个显示器允许的「角色中心可见」范围内（BUG-031）。
+ *
+ * 如果原显示器被拔掉 / 分辨率变小 / 手改过 settings.json，
+ * 没有一块屏能原样容纳这个位置 → 调用方回退到默认右下角。
+ */
+export function isWindowPositionUsable(
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  areas: WorkArea[],
+): boolean {
+  if (!Number.isFinite(x) || !Number.isFinite(y) || areas.length === 0) return false;
+  const centerX = x + width / 2;
+  const centerY = y + height - PET_SIZE / 2;
+  // 给透明窗口在 125%/150% 下的 1–3px 取整误差留余量；拖到屏幕边缘的
+  // clamp 结果本身就在 PET_EDGE_MARGIN 上，仍在范围内。
+  const SLACK = 8;
+  return areas.some(
+    (area) =>
+      centerX >= area.x + PET_EDGE_MARGIN - SLACK &&
+      centerX <= area.x + area.width - PET_EDGE_MARGIN + SLACK &&
+      centerY >= area.y + PET_EDGE_MARGIN - SLACK &&
+      centerY <= area.y + area.height - PET_EDGE_MARGIN + SLACK,
   );
 }

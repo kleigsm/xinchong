@@ -4,7 +4,13 @@ import { SOUND_THEMES } from "../../shared/sound-themes";
 import type { PrivacyClearTarget } from "../../shared/privacy";
 import { formatBytes, networkStatus } from "../../shared/privacy";
 import { MAX_SOUND_DURATION_SEC } from "../../shared/sound-pack";
-import { escapeAction, nextNavIndex, shouldUseHighContrast, type NavKey } from "./keyboard";
+import {
+  escapeAction,
+  nextNavIndex,
+  scrollTopAfterRender,
+  shouldUseHighContrast,
+  type NavKey,
+} from "./keyboard";
 import { HALL_URL } from "../../shared/constants";
 
 import shySheet from "../assets/pet-shy.png";
@@ -1198,8 +1204,16 @@ async function pageSystem(): Promise<string> {
     ${card(
       "资源占用",
       "▤",
-      row("CPU", `<span class="mono">${systemInfo.cpuPercent}%</span>`, "占单核百分比") +
-        row("内存", `<span class="mono">${systemInfo.memoryMB} MB</span>`, `共 ${systemInfo.processes} 个进程`),
+      row(
+        "CPU",
+        `<span class="mono">${systemInfo.cpuPercent}%</span>`,
+        "占单核百分比；当前为全部芯宠进程合计（含打开的控制中心）",
+      ) +
+        row(
+          "内存",
+          `<span class="mono">${systemInfo.memoryMB} MB</span>`,
+          `全部 ${systemInfo.processes} 个芯宠进程合计，含控制中心等窗口；不是「仅桌宠常驻」口径`,
+        ),
     )}
 
     ${card(
@@ -1365,6 +1379,8 @@ const renderers: Record<Page, () => string | Promise<string>> = {
 };
 
 async function render(page: Page): Promise<void> {
+  // BUG-029：设置改动走 reload() → 同页重渲染；保留滚动位置，只有切 tab 才回顶
+  const keepScrollTop = scrollTopAfterRender(currentPage, page, content.scrollTop);
   currentPage = page;
   // P2-12 生命感：关掉「面板过渡」后本页不再做淡入，改完立刻生效（也顺手避免动画闪一下）
   document.body.classList.toggle("no-motion", settings.presencePanelMotion === false);
@@ -1380,7 +1396,7 @@ async function render(page: Page): Promise<void> {
     else btn.removeAttribute("aria-current");
   }
   content.innerHTML = await renderers[page]();
-  content.scrollTop = 0;
+  content.scrollTop = keepScrollTop;
   if (page === "appearance") requestAnimationFrame(drawGlowPetCanvas);
   // 切页打一行：排查键盘导航/深链问题时有据可查（控制台会转发到主进程日志）
   console.log(`[settings] page=${page}`);

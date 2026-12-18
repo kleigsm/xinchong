@@ -1,0 +1,713 @@
+{
+  "at": "2026-12-18T12:36:28.173Z",
+  "lineCounts": {
+    "morning": 12,
+    "click": 36,
+    "drag": 18,
+    "sleep": 12,
+    "idleLong": 18
+  },
+  "checks": {
+    "initial pet visible + shadow on": {
+      "pass": true,
+      "detail": {
+        "bubble": "",
+        "bubbleVisible": false,
+        "bubbleClickable": false,
+        "pet": {
+          "x": 81,
+          "y": 182,
+          "w": 160,
+          "h": 160
+        },
+        "bodyClass": "",
+        "shadow": "block/1",
+        "gaze": "",
+        "blink": "",
+        "landing": false
+      }
+    },
+    "LINES extracted": {
+      "pass": true,
+      "detail": {
+        "morning": 12,
+        "click": 36,
+        "drag": 18,
+        "sleep": 12,
+        "idleLong": 18
+      }
+    },
+    "P2-12 blink observed via MutationObserver": {
+      "pass": true,
+      "detail": {
+        "observed": [
+          {
+            "t": 3910.900000002235,
+            "v": "scale(1, 0.9)"
+          },
+          {
+            "t": 3926.400000002235,
+            "v": "scale(1, 0.9)"
+          }
+        ],
+        "waitMs": 9600
+      }
+    },
+    "P2-12 blink switch off stops blinks": {
+      "pass": true,
+      "detail": {
+        "events": [],
+        "blinkVar": "",
+        "settings": false
+      }
+    },
+    "P2-12 gaze follows pointer inside window": {
+      "pass": true,
+      "detail": {
+        "fromTopLeft": "translate(-3.0px, -3.1px)",
+        "fromTopRight": "translate(3.3px, -3.0px)"
+      }
+    },
+    "P2-12 gaze switch off clears pointer offset": {
+      "pass": true,
+      "detail": {
+        "value": "",
+        "settings": false
+      }
+    },
+    "P2-12 shadow switch off hides shadow layer": {
+      "pass": true,
+      "detail": {
+        "bodyClass": "no-pet-shadow",
+        "shadow": "none/1",
+        "settings": false
+      }
+    },
+    "P2-12 drag gesture leaves idle + landing bounce class recorded": {
+      "pass": true,
+      "detail": {
+        "duringDrag": {
+          "bodyClass": "pet-airborne",
+          "landing": false
+        },
+        "afterDrag": {
+          "class": true,
+          "bodyClass": ""
+        },
+        "landingEvents": [
+          {
+            "t": 16712.60000000149,
+            "lift": "8px",
+            "squash": "0.05"
+          }
+        ],
+        "logs": [
+          "2026-12-18T12:36:40.707Z [log] [drag] start anchor=(1428,929) window=(1267,667) offset=(161,262)",
+          "2026-12-18T12:36:40.709Z [log] [renderer] [state] t=16435ms idle → drag",
+          "2026-12-18T12:36:40.710Z [log] [renderer] [voice] 播放 shy/c8add32d（要、要掉下去了）",
+          "2026-12-18T12:36:40.988Z [log] [drag] end, window at (741,284)",
+          "2026-12-18T12:36:40.988Z [log] [renderer] [state] t=16712ms drag → idle"
+        ]
+      }
+    },
+    "P2-7 morning: first click of day says a morning line": {
+      "pass": true,
+      "detail": {
+        "text": "昨晚睡得好吗",
+        "visible": true,
+        "voice": [
+          {
+            "dt": 1.3999999985098839,
+            "text": "[voice] 播放 shy/5f1a0b9f（昨晚睡得好吗）"
+          }
+        ],
+        "logs": [
+          "2026-12-18T12:36:43.263Z [log] [renderer] [state] t=18986ms idle → click",
+          "2026-12-18T12:36:43.268Z [log] [renderer] [voice] 播放 shy/5f1a0b9f（昨晚睡得好吗）"
+        ],
+        "firstTodayBefore": "",
+        "after": "2026-12-18"
+      }
+    },
+    "P2-7 morning fires only once per day (next click is a click line)": {
+      "pass": true,
+      "detail": {
+        "text": "……还要戳吗",
+        "visible": true,
+        "voice": [
+          {
+            "dt": 0.5,
+            "text": "[voice] 播放 shy/92acd0c8（……还要戳吗）"
+          }
+        ],
+        "logs": [
+          "2026-12-18T12:36:45.291Z [log] [renderer] [state] t=21016ms idle → click",
+          "2026-12-18T12:36:45.292Z [log] [renderer] [voice] 播放 shy/92acd0c8（……还要戳吗）"
+        ]
+      }
+    },
+    "P2-8 all three personalities actually play a voice": {
+      "pass": true,
+      "detail": {
+        "cheerful": {
+          "bubble": "要不要出去走走！",
+          "bubbleVisible": true,
+          "voice": [
+            {
+              "dt": 0.7000000029802322,
+              "text": "[voice] 播放 cheerful/fcb5b99f（要不要出去走走！）"
+            }
+          ],
+          "logVoice": [
+            "2026-12-18T12:36:48.395Z [log] [renderer] [voice] 播放 cheerful/fcb5b99f（要不要出去走走！）"
+          ]
+        },
+        "tsundere": {
+          "bubble": "哼，才不是想理你",
+          "bubbleVisible": true,
+          "voice": [
+            {
+              "dt": 0.5999999977648258,
+              "text": "[voice] 播放 tsundere/2a52948a（哼，才不是想理你）"
+            }
+          ],
+          "logVoice": [
+            "2026-12-18T12:36:51.498Z [log] [renderer] [voice] 播放 tsundere/2a52948a（哼，才不是想理你）"
+          ]
+        },
+        "shy": {
+          "bubble": "我在这里啦",
+          "bubbleVisible": true,
+          "voice": [
+            {
+              "dt": 0.6999999992549419,
+              "text": "[voice] 播放 shy/36681fbc（我在这里啦）"
+            }
+          ],
+          "logVoice": [
+            "2026-12-18T12:36:54.601Z [log] [renderer] [voice] 播放 shy/36681fbc（我在这里啦）"
+          ]
+        }
+      }
+    },
+    "P2-8 click→voice <=50ms in all samples": {
+      "pass": true,
+      "detail": {
+        "n": 5,
+        "min": 0.5,
+        "max": 1.3999999985098839,
+        "median": 0.6999999992549419,
+        "le50": 5,
+        "samples": [
+          0.5,
+          0.5999999977648258,
+          0.6999999992549419,
+          0.7000000029802322,
+          1.3999999985098839
+        ]
+      }
+    },
+    "P2-8 muted: bubble still shows, no voice": {
+      "pass": true,
+      "detail": {
+        "bubble": "（脸红）",
+        "visible": true,
+        "voiceEvents": [],
+        "logVoice": [],
+        "audioSkip": [
+          "2026-12-18T12:36:57.094Z [log] [renderer] [audio] skip click (muted=true, volume=0.6)"
+        ]
+      }
+    },
+    "P2-8 DND: no bubble and no voice": {
+      "pass": true,
+      "detail": {
+        "bubble": "勿扰中，先不打扰你啦",
+        "visible": false,
+        "voiceEvents": [],
+        "logVoice": []
+      }
+    },
+    "P2-8 voiceEnabled=false: bubble shows, no voice": {
+      "pass": true,
+      "detail": {
+        "bubble": "别、别突然戳我啦",
+        "visible": true,
+        "voiceEvents": [],
+        "logVoice": []
+      }
+    },
+    "P2-8 voice re-enabled plays again": {
+      "pass": true,
+      "detail": {
+        "bubble": "你、你轻一点",
+        "visible": true,
+        "voiceEvents": [
+          {
+            "dt": 0.7000000029802322,
+            "text": "[voice] 播放 shy/e283e51e（你、你轻一点）"
+          }
+        ],
+        "logVoice": [
+          "2026-12-18T12:37:07.887Z [log] [renderer] [voice] 播放 shy/e283e51e（你、你轻一点）"
+        ]
+      }
+    },
+    "P2-7 local intents reply without API (greeting/goodnight/tired)": {
+      "pass": true,
+      "detail": [
+        {
+          "text": "你好",
+          "expected": "greeting",
+          "bubble": "……诶？",
+          "visible": true,
+          "logs": [
+            "2026-12-18T12:37:10.010Z [log] [chat] 关闭输入条，恢复不可聚焦",
+            "2026-12-18T12:37:10.011Z [log] [renderer] [voice] 播放 shy/19023705（……诶？）",
+            "2026-12-18T12:37:10.011Z [log] [renderer] [chat] 本地意图=greeting，未调用 API"
+          ]
+        },
+        {
+          "text": "晚安",
+          "expected": "goodnight",
+          "bubble": "呼……呼……",
+          "visible": true,
+          "logs": [
+            "2026-12-18T12:37:12.032Z [log] [chat] 关闭输入条，恢复不可聚焦",
+            "2026-12-18T12:37:12.033Z [log] [renderer] [voice] 播放 shy/53e290d0（呼……呼……）",
+            "2026-12-18T12:37:12.034Z [log] [renderer] [chat] 本地意图=goodnight，未调用 API"
+          ]
+        },
+        {
+          "text": "今天好累",
+          "expected": "tired",
+          "bubble": "那先歇会儿吧",
+          "visible": true,
+          "logs": [
+            "2026-12-18T12:37:14.057Z [log] [chat] 关闭输入条，恢复不可聚焦",
+            "2026-12-18T12:37:14.058Z [log] [renderer] [chat] 本地意图=tired，未调用 API"
+          ]
+        }
+      ]
+    },
+    "P2-7 acceptance: 15 consecutive clicks have no repeated line": {
+      "pass": true,
+      "detail": {
+        "clicks": [
+          {
+            "i": 1,
+            "text": "……还要戳吗",
+            "visible": true
+          },
+          {
+            "i": 2,
+            "text": "那个…有事吗",
+            "visible": true
+          },
+          {
+            "i": 3,
+            "text": "我、我没躲",
+            "visible": true
+          },
+          {
+            "i": 4,
+            "text": "（脸红）",
+            "visible": true
+          },
+          {
+            "i": 5,
+            "text": "别、别突然戳我啦",
+            "visible": true
+          },
+          {
+            "i": 6,
+            "text": "别一直盯着我",
+            "visible": true
+          },
+          {
+            "i": 7,
+            "text": "我在这里啦",
+            "visible": true
+          },
+          {
+            "i": 8,
+            "text": "……诶？",
+            "visible": true
+          },
+          {
+            "i": 9,
+            "text": "（往旁边挪了挪）",
+            "visible": true
+          },
+          {
+            "i": 10,
+            "text": "你、你轻一点",
+            "visible": true
+          },
+          {
+            "i": 11,
+            "text": "戳坏了怎么办",
+            "visible": true
+          },
+          {
+            "i": 12,
+            "text": "呜…吓我一跳",
+            "visible": true
+          },
+          {
+            "i": 13,
+            "text": "你在忙吗",
+            "visible": true
+          },
+          {
+            "i": 14,
+            "text": "我就在这儿",
+            "visible": true
+          },
+          {
+            "i": 15,
+            "text": "要不要休息一下",
+            "visible": true
+          }
+        ],
+        "uniqueCount": 15,
+        "repeats": [],
+        "allInClickPool": false
+      }
+    }
+  },
+  "initial": {
+    "bubble": "",
+    "bubbleVisible": false,
+    "bubbleClickable": false,
+    "pet": {
+      "x": 81,
+      "y": 182,
+      "w": 160,
+      "h": 160
+    },
+    "bodyClass": "",
+    "shadow": "block/1",
+    "gaze": "",
+    "blink": "",
+    "landing": false
+  },
+  "initialScreenshot": "pet-01-default.png",
+  "initialSettings": {
+    "lastActiveDate": null
+  },
+  "blink": {
+    "observed": [
+      {
+        "t": 3910.900000002235,
+        "v": "scale(1, 0.9)"
+      },
+      {
+        "t": 3926.400000002235,
+        "v": "scale(1, 0.9)"
+      }
+    ],
+    "waitMs": 9600
+  },
+  "blinkOff": {
+    "events": [],
+    "blinkVar": "",
+    "settings": false
+  },
+  "gaze": {
+    "fromTopLeft": "translate(-3.0px, -3.1px)",
+    "fromTopRight": "translate(3.3px, -3.0px)"
+  },
+  "gazeOff": {
+    "value": "",
+    "settings": false
+  },
+  "shadowOff": {
+    "bodyClass": "no-pet-shadow",
+    "shadow": "none/1",
+    "settings": false
+  },
+  "drag": {
+    "duringDrag": {
+      "bodyClass": "pet-airborne",
+      "landing": false
+    },
+    "afterDrag": {
+      "class": true,
+      "bodyClass": ""
+    },
+    "landingEvents": [
+      {
+        "t": 16712.60000000149,
+        "lift": "8px",
+        "squash": "0.05"
+      }
+    ],
+    "logs": [
+      "2026-12-18T12:36:40.707Z [log] [drag] start anchor=(1428,929) window=(1267,667) offset=(161,262)",
+      "2026-12-18T12:36:40.709Z [log] [renderer] [state] t=16435ms idle → drag",
+      "2026-12-18T12:36:40.710Z [log] [renderer] [voice] 播放 shy/c8add32d（要、要掉下去了）",
+      "2026-12-18T12:36:40.988Z [log] [drag] end, window at (741,284)",
+      "2026-12-18T12:36:40.988Z [log] [renderer] [state] t=16712ms drag → idle"
+    ]
+  },
+  "firstClick": {
+    "text": "昨晚睡得好吗",
+    "visible": true,
+    "voice": [
+      {
+        "dt": 1.3999999985098839,
+        "text": "[voice] 播放 shy/5f1a0b9f（昨晚睡得好吗）"
+      }
+    ],
+    "logs": [
+      "2026-12-18T12:36:43.263Z [log] [renderer] [state] t=18986ms idle → click",
+      "2026-12-18T12:36:43.268Z [log] [renderer] [voice] 播放 shy/5f1a0b9f（昨晚睡得好吗）"
+    ],
+    "firstTodayBefore": "",
+    "after": "2026-12-18"
+  },
+  "secondClick": {
+    "text": "……还要戳吗",
+    "visible": true,
+    "voice": [
+      {
+        "dt": 0.5,
+        "text": "[voice] 播放 shy/92acd0c8（……还要戳吗）"
+      }
+    ],
+    "logs": [
+      "2026-12-18T12:36:45.291Z [log] [renderer] [state] t=21016ms idle → click",
+      "2026-12-18T12:36:45.292Z [log] [renderer] [voice] 播放 shy/92acd0c8（……还要戳吗）"
+    ]
+  },
+  "voiceSamples": [
+    {
+      "dt": 1.3999999985098839,
+      "text": "[voice] 播放 shy/5f1a0b9f（昨晚睡得好吗）"
+    },
+    {
+      "dt": 0.5,
+      "text": "[voice] 播放 shy/92acd0c8（……还要戳吗）"
+    },
+    {
+      "dt": 0.7000000029802322,
+      "text": "[voice] 播放 cheerful/fcb5b99f（要不要出去走走！）"
+    },
+    {
+      "dt": 0.5999999977648258,
+      "text": "[voice] 播放 tsundere/2a52948a（哼，才不是想理你）"
+    },
+    {
+      "dt": 0.6999999992549419,
+      "text": "[voice] 播放 shy/36681fbc（我在这里啦）"
+    }
+  ],
+  "voice": {
+    "perPersonality": {
+      "cheerful": {
+        "bubble": "要不要出去走走！",
+        "bubbleVisible": true,
+        "voice": [
+          {
+            "dt": 0.7000000029802322,
+            "text": "[voice] 播放 cheerful/fcb5b99f（要不要出去走走！）"
+          }
+        ],
+        "logVoice": [
+          "2026-12-18T12:36:48.395Z [log] [renderer] [voice] 播放 cheerful/fcb5b99f（要不要出去走走！）"
+        ]
+      },
+      "tsundere": {
+        "bubble": "哼，才不是想理你",
+        "bubbleVisible": true,
+        "voice": [
+          {
+            "dt": 0.5999999977648258,
+            "text": "[voice] 播放 tsundere/2a52948a（哼，才不是想理你）"
+          }
+        ],
+        "logVoice": [
+          "2026-12-18T12:36:51.498Z [log] [renderer] [voice] 播放 tsundere/2a52948a（哼，才不是想理你）"
+        ]
+      },
+      "shy": {
+        "bubble": "我在这里啦",
+        "bubbleVisible": true,
+        "voice": [
+          {
+            "dt": 0.6999999992549419,
+            "text": "[voice] 播放 shy/36681fbc（我在这里啦）"
+          }
+        ],
+        "logVoice": [
+          "2026-12-18T12:36:54.601Z [log] [renderer] [voice] 播放 shy/36681fbc（我在这里啦）"
+        ]
+      }
+    }
+  },
+  "latency": {
+    "n": 5,
+    "min": 0.5,
+    "max": 1.3999999985098839,
+    "median": 0.6999999992549419,
+    "le50": 5,
+    "samples": [
+      0.5,
+      0.5999999977648258,
+      0.6999999992549419,
+      0.7000000029802322,
+      1.3999999985098839
+    ]
+  },
+  "muted": {
+    "bubble": "（脸红）",
+    "visible": true,
+    "voiceEvents": [],
+    "logVoice": [],
+    "audioSkip": [
+      "2026-12-18T12:36:57.094Z [log] [renderer] [audio] skip click (muted=true, volume=0.6)"
+    ]
+  },
+  "dnd": {
+    "bubble": "勿扰中，先不打扰你啦",
+    "visible": false,
+    "voiceEvents": [],
+    "logVoice": []
+  },
+  "voiceOff": {
+    "bubble": "别、别突然戳我啦",
+    "visible": true,
+    "voiceEvents": [],
+    "logVoice": []
+  },
+  "voiceBack": {
+    "bubble": "你、你轻一点",
+    "visible": true,
+    "voiceEvents": [
+      {
+        "dt": 0.7000000029802322,
+        "text": "[voice] 播放 shy/e283e51e（你、你轻一点）"
+      }
+    ],
+    "logVoice": [
+      "2026-12-18T12:37:07.887Z [log] [renderer] [voice] 播放 shy/e283e51e（你、你轻一点）"
+    ]
+  },
+  "intents": [
+    {
+      "text": "你好",
+      "expected": "greeting",
+      "bubble": "……诶？",
+      "visible": true,
+      "logs": [
+        "2026-12-18T12:37:10.010Z [log] [chat] 关闭输入条，恢复不可聚焦",
+        "2026-12-18T12:37:10.011Z [log] [renderer] [voice] 播放 shy/19023705（……诶？）",
+        "2026-12-18T12:37:10.011Z [log] [renderer] [chat] 本地意图=greeting，未调用 API"
+      ]
+    },
+    {
+      "text": "晚安",
+      "expected": "goodnight",
+      "bubble": "呼……呼……",
+      "visible": true,
+      "logs": [
+        "2026-12-18T12:37:12.032Z [log] [chat] 关闭输入条，恢复不可聚焦",
+        "2026-12-18T12:37:12.033Z [log] [renderer] [voice] 播放 shy/53e290d0（呼……呼……）",
+        "2026-12-18T12:37:12.034Z [log] [renderer] [chat] 本地意图=goodnight，未调用 API"
+      ]
+    },
+    {
+      "text": "今天好累",
+      "expected": "tired",
+      "bubble": "那先歇会儿吧",
+      "visible": true,
+      "logs": [
+        "2026-12-18T12:37:14.057Z [log] [chat] 关闭输入条，恢复不可聚焦",
+        "2026-12-18T12:37:14.058Z [log] [renderer] [chat] 本地意图=tired，未调用 API"
+      ]
+    }
+  ],
+  "rapidClicks": {
+    "clicks": [
+      {
+        "i": 1,
+        "text": "……还要戳吗",
+        "visible": true
+      },
+      {
+        "i": 2,
+        "text": "那个…有事吗",
+        "visible": true
+      },
+      {
+        "i": 3,
+        "text": "我、我没躲",
+        "visible": true
+      },
+      {
+        "i": 4,
+        "text": "（脸红）",
+        "visible": true
+      },
+      {
+        "i": 5,
+        "text": "别、别突然戳我啦",
+        "visible": true
+      },
+      {
+        "i": 6,
+        "text": "别一直盯着我",
+        "visible": true
+      },
+      {
+        "i": 7,
+        "text": "我在这里啦",
+        "visible": true
+      },
+      {
+        "i": 8,
+        "text": "……诶？",
+        "visible": true
+      },
+      {
+        "i": 9,
+        "text": "（往旁边挪了挪）",
+        "visible": true
+      },
+      {
+        "i": 10,
+        "text": "你、你轻一点",
+        "visible": true
+      },
+      {
+        "i": 11,
+        "text": "戳坏了怎么办",
+        "visible": true
+      },
+      {
+        "i": 12,
+        "text": "呜…吓我一跳",
+        "visible": true
+      },
+      {
+        "i": 13,
+        "text": "你在忙吗",
+        "visible": true
+      },
+      {
+        "i": 14,
+        "text": "我就在这儿",
+        "visible": true
+      },
+      {
+        "i": 15,
+        "text": "要不要休息一下",
+        "visible": true
+      }
+    ],
+    "uniqueCount": 15,
+    "repeats": [],
+    "allInClickPool": false
+  }
+}

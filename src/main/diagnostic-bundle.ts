@@ -88,6 +88,11 @@ export function buildDiagnosticEntries(): ZipEntry[] {
   if (mainLog) {
     entries.push({ name: "main.log", data: Buffer.from(redactText(mainLog, context), "utf8") });
   }
+  // BUG-033：日志轮转后的上一代也带上，太长的排障现场不至于丢上下文
+  const previousLog = readIfExists(join(userData, "main.log.1"));
+  if (previousLog) {
+    entries.push({ name: "main.log.1", data: Buffer.from(redactText(previousLog, context), "utf8") });
+  }
 
   const crashes = readCrashLog();
   if (crashes) {

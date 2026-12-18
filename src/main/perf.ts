@@ -57,7 +57,9 @@ export async function showPerfDialog(): Promise<void> {
       `内存：${s.memoryMB} MB`,
       `进程数：${s.processes}`,
       "",
-      "目标：空闲 CPU < 5%、内存 < 400 MB",
+      "口径：全部芯宠进程合计（含当前打开的控制中心等窗口）。",
+      "目标：仅桌宠常驻时，空闲 CPU < 5%、内存 < 400 MB；",
+      "打开控制中心后多了它的进程，数字会更高。",
     ].join("\n"),
     buttons: ["知道了"],
   });
