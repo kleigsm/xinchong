@@ -235,6 +235,7 @@ export function registerSettingsApi(getWindow: () => BrowserWindow | null): void
       // AI 雪碧图：恢复默认设置同时清掉图像 API 配置（Key 仍在单独的清理项）
       aiImageBaseUrl: "",
       aiImageModel: "",
+      aiImageProvider: "openai",
     });
     setLogWriteEnabled(true);
     const next = getSettings();

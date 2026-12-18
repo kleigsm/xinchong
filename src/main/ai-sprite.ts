@@ -16,9 +16,11 @@ import {
   AI_SPRITE_CHARACTER_PROMPT,
   AI_SPRITE_HEIGHT,
   AI_SPRITE_WIDTH,
+  DEFAULT_DOUBAO_BASE_URL,
   aiSpriteBatch,
   defaultAiSpriteExportName,
   emptyAiSpriteTask,
+  normalizeAiImageProvider,
   validateAiProviderFields,
   type AiSpriteBatch,
   type AiSpriteBatchId,
@@ -26,10 +28,11 @@ import {
   type AiSpriteSourceKind,
   type AiSpriteStatus,
   type AiSpriteTaskState,
+  type AiImageProvider,
 } from "../shared/ai-sprite";
 import { DEFAULT_IMPORTED_LINES } from "../shared/default-lines";
 import { composeSpriteSheet, prepareAnimationGrid, prepareCharacterImage, type PreparedFrame } from "./ai-sprite-image";
-import { requestImageEdits } from "./ai-sprite-provider";
+import { requestAiImage } from "./ai-sprite-provider";
 import { importFromPath } from "./import-flow";
 import { importSingleImage, importSpriteSheet } from "./importer";
 import {
@@ -59,6 +62,7 @@ interface InternalResultMeta extends AiSpriteResultSummary {
 }
 
 interface ProviderConfig {
+  provider: AiImageProvider;
   baseUrl: string;
   model: string;
   apiKey: string;
@@ -225,12 +229,15 @@ function isBusy(): boolean {
 
 function providerFromSettings(): { ok: true; provider: ProviderConfig } | { ok: false; error: string } {
   const settings = getSettings();
-  const fields = { baseUrl: settings.aiImageBaseUrl.trim(), model: settings.aiImageModel.trim() };
+  const provider = normalizeAiImageProvider(settings.aiImageProvider);
+  // 豆包留空 Base URL 直接走火山方舟中国区默认入口；OpenAI 兼容仍要求用户填写。
+  const baseUrl = settings.aiImageBaseUrl.trim() || (provider === "doubao" ? DEFAULT_DOUBAO_BASE_URL : "");
+  const fields = { baseUrl, model: settings.aiImageModel.trim() };
   const fieldError = validateAiProviderFields(fields);
   if (fieldError) return { ok: false, error: fieldError };
   const apiKey = loadImageKey();
   if (!apiKey) return { ok: false, error: "还没有配置图像 API Key，请先在上方保存 Key" };
-  return { ok: true, provider: { ...fields, apiKey } };
+  return { ok: true, provider: { provider, ...fields, apiKey } };
 }
 
 function consentError(consent: boolean, baseUrl: string): string | null {
@@ -551,7 +558,8 @@ async function runRedraw(token: number, signal: AbortSignal, provider: ProviderC
       autoCalls += 1;
       task.usedCalls += 1;
       notify();
-      const response = await requestImageEdits({
+      const response = await requestAiImage({
+        provider: provider.provider,
         baseUrl: provider.baseUrl,
         model: provider.model,
         apiKey: provider.apiKey,
@@ -611,7 +619,8 @@ async function callBatchAuto(
   autoCalls += 1;
   task.usedCalls += 1;
   notify();
-  const response = await requestImageEdits({
+  const response = await requestAiImage({
+    provider: provider.provider,
     baseUrl: provider.baseUrl,
     model: provider.model,
     apiKey: provider.apiKey,
@@ -710,7 +719,8 @@ async function runManualRetry(
     // 手动重试：明确的一次调用，不占 autoCalls 自动预算
     task.usedCalls += 1;
     notify();
-    const response = await requestImageEdits({
+    const response = await requestAiImage({
+      provider: provider.provider,
       baseUrl: provider.baseUrl,
       model: provider.model,
       apiKey: provider.apiKey,

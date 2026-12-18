@@ -120,7 +120,7 @@
 
 > 三套内置角色都是 L3（36 帧）；素材包模板可在「设置 → 角色」一键导出。
 >
-> **可选：AI 雪碧图工作流**（2026-12-18）——用户自备独立图像 API Key（OpenAI 兼容 Images API）、主动同意后，透明立绘直接生成 4×5 / 20 帧雪碧图；照片先自动重绘成 Q 版贴纸角色并经用户确认。默认关闭、默认不上传图片，原图仅临时保存；规格见 [`docs/specs/ai-sprite-workflow.md`](docs/specs/ai-sprite-workflow.md)。
+> **可选：AI 雪碧图工作流**（2026-12-18）——用户自备独立图像 API Key，支持 **OpenAI 兼容 Images API** 与 **豆包 · 火山方舟 Seedream**（在「接口类型」切换）；主动同意后，透明立绘直接生成 4×5 / 20 帧雪碧图，照片先自动重绘成 Q 版贴纸角色并经用户确认。默认关闭、默认不上传图片，原图仅临时保存；规格见 [`docs/specs/ai-sprite-workflow.md`](docs/specs/ai-sprite-workflow.md)。
 
 ---
 

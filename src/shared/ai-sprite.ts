@@ -167,6 +167,21 @@ export interface AiProviderFields {
   model: string;
 }
 
+/** 当前支持的两套图像协议 */
+export type AiImageProvider = "openai" | "doubao";
+
+/** OpenAI 官方 Images API 的常用入口与当前示例型号（用户可改） */
+export const DEFAULT_OPENAI_BASE_URL = "https://api.openai.com/v1";
+export const DEFAULT_OPENAI_MODEL = "gpt-image-2.5-sunburst";
+
+/** 豆包 / 火山方舟（中国区）Seedream 入口与当前示例型号（用户可改） */
+export const DEFAULT_DOUBAO_BASE_URL = "https://ark.cn-beijing.volces.com/api/v3";
+export const DEFAULT_DOUBAO_MODEL = "doubao-seedream-5-0-pro-260628";
+
+export function normalizeAiImageProvider(value: unknown): AiImageProvider {
+  return value === "doubao" ? "doubao" : "openai";
+}
+
 /** 只保留 http/https 的 URL；不合法返回 null */
 export function aiProviderUrl(baseUrl: string): URL | null {
   const raw = baseUrl.trim();
@@ -183,12 +198,17 @@ export function aiProviderUrl(baseUrl: string): URL | null {
 export function normalizeAiBaseUrl(raw: string): string {
   const base = raw.trim().replace(/\/+$/, "");
   if (!base) return "";
-  // 用户若把完整 /images/edits 地址贴进来，就接受它本身
-  return base.replace(/\/images\/edits$/i, "");
+  // 用户若把完整 /images/edits 或豆包的 /images/generations 地址贴进来，就接受它本身
+  return base.replace(/\/images\/(?:edits|generations)$/i, "");
 }
 
 export function aiImageEditUrl(rawBaseUrl: string): string {
   return `${normalizeAiBaseUrl(rawBaseUrl)}/images/edits`;
+}
+
+/** 豆包 / 火山方舟的图片生成/编辑入口（图生图也走这个端点） */
+export function aiDoubaoImageUrl(rawBaseUrl: string): string {
+  return `${normalizeAiBaseUrl(rawBaseUrl)}/images/generations`;
 }
 
 export function aiImageHost(rawBaseUrl: string): string | null {

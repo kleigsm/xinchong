@@ -238,7 +238,7 @@
 |---|---|
 | 定位 | 可选增强，不改默认的「用户素材组装」；默认关闭、不静默上传、不做文字→角色的自动生成 |
 | Key | 独立图像 API Key（`image-key.bin`，DPAPI），与聊天 DeepSeek Key 分开；用户自己选择厂商、模型与费用 |
-| 协议 | 首版只做 OpenAI 兼容 Images API（`POST {baseUrl}/images/edits`）；其他协议明确报错 |
+| 协议 | v1 只做 OpenAI 兼容 Images API（`POST {baseUrl}/images/edits`）；**2026-12-18 增补豆包 · 火山方舟 Seedream 适配（见下方增补段）**；其它协议明确报错 |
 | 隐私 | 默认不出网；只有用户勾选「同意把当前照片/立绘发给图像服务商」并点重绘/生成才发请求；隐私页写清收件主机与不发内容，原图只临时存、任务结束即删，成功结果仅留最近一份 |
 | 输入 | 透明底立绘直接作参考；照片先重绘成 Q 版贴纸角色并由用户确认；仅单张单主体（人/宠物），必须声明本人或已获授权 |
 | 输出 | 4×5 / 20 帧 / 每格 256 / 1024×1280 透明 PNG；4 行以下旧导入规格不变 |
@@ -252,3 +252,5 @@
 **理由**：用户已经提供了自己的 Key 并明确接受多次调用和费用，隐私红线不应替用户拒绝，而应通过默认关闭、逐次同意、最小化留存与可审计的收件人来兑现。
 **代价 / 风险**：画风一致性与 2×2 帧质量取决于厂商模型；自动抠图只覆盖均匀背景；任意厂商的真实兼容性未验证。
 详见 [`docs/specs/ai-sprite-workflow.md`](specs/ai-sprite-workflow.md) 与 [`docs/log/2026-12-18-ai-sprite-workflow.md`](log/2026-12-18-ai-sprite-workflow.md)。
+
+**2026-12-18 增补（豆包接口）**：用户明确要求接入豆包 API。新增第二种 `aiImageProvider = "doubao"` 适配：火山方舟中国区 Seedream `POST https://ark.cn-beijing.volces.com/api/v3/images/generations`，JSON + Base64 data URL 参考图 + `size:"2048x2048"` + `response_format:"b64_json"` + `watermark:false`。它**不是** OpenAI `/images/edits` 的别名，而是独立协议路由；Base URL / 模型均可改（模型填方舟 Model ID 或接入点 ID），仍复用同一独立 DPAPI 图像 Key、同意闸、调用上限、质检与隐私清除。其它私有协议仍不支持；豆包真实调用未实测。见 [`docs/log/2026-12-18-doubao-image-provider.md`](log/2026-12-18-doubao-image-provider.md)。

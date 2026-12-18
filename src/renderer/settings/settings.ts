@@ -12,7 +12,17 @@ import {
   type NavKey,
 } from "./keyboard";
 import { HALL_URL } from "../../shared/constants";
-import { aiSpriteBatch, normalizeAiBaseUrl, type AiSpriteStatus } from "../../shared/ai-sprite";
+import {
+  DEFAULT_DOUBAO_BASE_URL,
+  DEFAULT_DOUBAO_MODEL,
+  DEFAULT_OPENAI_BASE_URL,
+  DEFAULT_OPENAI_MODEL,
+  aiSpriteBatch,
+  normalizeAiBaseUrl,
+  normalizeAiImageProvider,
+  type AiImageProvider,
+  type AiSpriteStatus,
+} from "../../shared/ai-sprite";
 
 import shySheet from "../assets/pet-shy.png";
 import cheerfulSheet from "../assets/pet-cheerful.png";
@@ -532,15 +542,52 @@ async function syncAiSprite(): Promise<void> {
   updateAiSpriteDynamic();
 }
 
+function aiProviderDefaultBase(provider: AiImageProvider): string {
+  return provider === "doubao" ? DEFAULT_DOUBAO_BASE_URL : DEFAULT_OPENAI_BASE_URL;
+}
+
+function aiProviderDefaultModel(provider: AiImageProvider): string {
+  return provider === "doubao" ? DEFAULT_DOUBAO_MODEL : DEFAULT_OPENAI_MODEL;
+}
+
+function aiProviderHint(provider: AiImageProvider): string {
+  return provider === "doubao"
+    ? "豆包 · 火山方舟 Seedream：POST {Base URL}/images/generations，JSON 传 base64 参考图。Base URL 一般填 https://ark.cn-beijing.volces.com/api/v3；模型填方舟控制台的 Model ID 或接入点 ID（例如 doubao-seedream-5-0-pro-260628）。API 费用由你的方舟账号承担。"
+    : "OpenAI 兼容 Images API：POST {Base URL}/images/edits，multipart 传参考图，返回 b64_json 或 url。Base URL 一般填 https://api.openai.com/v1（或你的兼容网关 /v1）；模型填该账号可用的图像模型。API 费用由你的图像账号承担。";
+}
+
+/** 切换接口类型时，把「空值 / 上一个接口类型的默认值」换成新接口类型的默认；用户自定义值保留 */
+function syncAiProviderForm(): void {
+  const select = document.getElementById("ai-provider") as HTMLSelectElement | null;
+  const baseEl = document.getElementById("ai-base-url") as HTMLInputElement | null;
+  const modelEl = document.getElementById("ai-model-input") as HTMLInputElement | null;
+  const hint = document.getElementById("ai-provider-hint");
+  if (!select) return;
+  const provider = normalizeAiImageProvider(select.value);
+  const prev = normalizeAiImageProvider(select.dataset.prevProvider);
+  baseEl?.setAttribute("placeholder", aiProviderDefaultBase(provider));
+  modelEl?.setAttribute("placeholder", aiProviderDefaultModel(provider));
+  if (baseEl && (!baseEl.value.trim() || normalizeAiBaseUrl(baseEl.value) === aiProviderDefaultBase(prev))) {
+    baseEl.value = aiProviderDefaultBase(provider);
+  }
+  if (modelEl && (!modelEl.value.trim() || modelEl.value.trim() === aiProviderDefaultModel(prev))) {
+    modelEl.value = aiProviderDefaultModel(provider);
+  }
+  select.dataset.prevProvider = provider;
+  if (hint) hint.textContent = aiProviderHint(provider);
+}
+
 async function saveAiConfig(): Promise<void> {
+  const providerEl = document.getElementById("ai-provider") as HTMLSelectElement | null;
   const baseEl = document.getElementById("ai-base-url") as HTMLInputElement | null;
   const modelEl = document.getElementById("ai-model-input") as HTMLInputElement | null;
   const keyEl = document.getElementById("ai-image-key") as HTMLInputElement | null;
-  const baseUrl = normalizeAiBaseUrl(baseEl?.value ?? "");
-  const model = (modelEl?.value ?? "").trim();
+  const provider = normalizeAiImageProvider(providerEl?.value);
+  const baseUrl = normalizeAiBaseUrl((baseEl?.value ?? "").trim() || aiProviderDefaultBase(provider));
+  const model = (modelEl?.value ?? "").trim() || aiProviderDefaultModel(provider);
   const key = (keyEl?.value ?? "").trim();
   try {
-    settings = await window.api.patchSettings({ aiImageBaseUrl: baseUrl, aiImageModel: model });
+    settings = await window.api.patchSettings({ aiImageProvider: provider, aiImageBaseUrl: baseUrl, aiImageModel: model });
   } catch (error) {
     aiNote = `保存图像 API 配置失败：${String(error).slice(0, 160)}`;
     updateAiSpriteDynamic();
@@ -673,13 +720,23 @@ async function pagePets(): Promise<string> {
         .join("")}</div>`
     : `<div class="empty">还没有导入自己的角色<br />用一张画就能做出一只专属桌宠</div>`;
 
+  const aiProvider = normalizeAiImageProvider(settings.aiImageProvider);
   const aiConfig = `<p class="ai-intro">上传透明立绘，或让 AI 把单张照片重绘成 Q 版角色；确认后生成 <strong>4 列 × 5 行、每格 256px、共 20 帧</strong>的透明雪碧图。支持透明立绘和单主体照片（人或一只宠物）。</p>
+    <div class="ai-provider-pick">
+      <label class="ai-field ai-provider-select"><span>接口类型</span>
+        <select id="ai-provider" data-prev-provider="${aiProvider}">
+          <option value="openai" ${aiProvider === "openai" ? "selected" : ""}>OpenAI 兼容 Images API（/images/edits）</option>
+          <option value="doubao" ${aiProvider === "doubao" ? "selected" : ""}>豆包 · 火山方舟 Seedream（/images/generations）</option>
+        </select>
+      </label>
+      <p id="ai-provider-hint" class="hint">${esc(aiProviderHint(aiProvider))}</p>
+    </div>
     <div class="ai-provider-grid">
       <label class="ai-field"><span>Base URL</span>
-        <input id="ai-base-url" type="url" spellcheck="false" autocomplete="off" placeholder="https://…/v1" value="${esc(settings.aiImageBaseUrl)}" />
+        <input id="ai-base-url" type="url" spellcheck="false" autocomplete="off" placeholder="${esc(aiProviderDefaultBase(aiProvider))}" value="${esc(settings.aiImageBaseUrl)}" />
       </label>
       <label class="ai-field"><span>模型</span>
-        <input id="ai-model-input" type="text" spellcheck="false" autocomplete="off" placeholder="例如 gpt-image-1" value="${esc(settings.aiImageModel)}" />
+        <input id="ai-model-input" type="text" spellcheck="false" autocomplete="off" placeholder="${esc(aiProviderDefaultModel(aiProvider))}" value="${esc(settings.aiImageModel)}" />
       </label>
       <label class="ai-field"><span>图像 API Key <em class="ai-key-tag">${aiSprite.hasKey ? `已保存 ${esc(aiKeyHint ?? "")}` : "未配置"}</em></span>
         <input id="ai-image-key" type="password" spellcheck="false" autocomplete="new-password" placeholder="${aiSprite.hasKey ? "已保存；留空表示保持不变" : "只保存在本机（DPAPI 加密）"}" />
@@ -688,7 +745,7 @@ async function pagePets(): Promise<string> {
     <div class="ai-actions">
       <button class="btn small" data-action="ai-save-config">保存图像 API 配置</button>
       ${aiSprite.hasKey ? `<button class="btn small danger" data-action="ai-clear-key">清除图像 Key</button>` : ""}
-      <span class="hint">只支持 OpenAI 兼容 Images API：<span class="mono">POST 你的 Base URL + /images/edits</span>。不兼容的厂商会明确报错；API 费用由你的图像账号承担。</span>
+      <span class="hint">不兼容的接口会明确报错，不会静默失败。</span>
     </div>
     <label class="ai-consent"><input type="checkbox" id="ai-consent" />
       <span>我知道：点击「重绘 / 生成」时，会把当前照片或立绘发送给上面填写的图像服务商（受其隐私政策约束）；只有我主动点击时才会联网。上传前请确认是本人或已获授权的单主体图片。</span>
@@ -2232,6 +2289,10 @@ function bindEvents(): void {
 
   content.addEventListener("change", (event) => {
     const el = event.target as HTMLInputElement;
+    if ((el as HTMLElement).id === "ai-provider") {
+      syncAiProviderForm();
+      return;
+    }
     if (el.dataset.action === "glow-hex" || el.dataset.action === "glow-picker") {
       setGlowColor(el.value);
     }

@@ -1,0 +1,709 @@
+{
+  "at": "2026-12-18T13:54:33.161Z",
+  "summary": {
+    "passed": 50,
+    "failed": 0,
+    "total": 50
+  },
+  "checks": {
+    "initial: no key yet and task idle, no result": {
+      "pass": true,
+      "detail": {
+        "task": {
+          "stage": "idle",
+          "sourceKind": null,
+          "sourceName": null,
+          "progress": {
+            "done": 0,
+            "total": 5,
+            "label": ""
+          },
+          "usedCalls": 0,
+          "maxCalls": 12,
+          "error": null,
+          "failedBatches": []
+        },
+        "result": null,
+        "hasKey": false,
+        "encryptionAvailable": true,
+        "hasCharacter": false
+      }
+    },
+    "initial: provider called 0 times": {
+      "pass": true,
+      "detail": 0
+    },
+    "UI: AI card is in 我的形象 page with base/model/key fields": {
+      "pass": true,
+      "detail": {
+        "title": "角色",
+        "hasBase": true,
+        "hasModel": true,
+        "hasKey": true,
+        "cardText": "★我的角色|＋导入新角色|✦AI 生成雪碧图|☺内置角色"
+      }
+    },
+    "save config: base URL/model settings saved and image key stored (no network)": {
+      "pass": true,
+      "detail": {
+        "calls": 0
+      }
+    },
+    "save config: image key is a separate encrypted file, not in settings.json": {
+      "pass": true,
+      "detail": {
+        "keyFile": true
+      }
+    },
+    "save config: UI says key saved": {
+      "pass": true,
+      "detail": "已保存 sk-…-key"
+    },
+    "illustration pick: accepted": {
+      "pass": true,
+      "detail": {
+        "ok": true
+      }
+    },
+    "illustration UI: shows source preview and generate button": {
+      "pass": true,
+      "detail": null
+    },
+    "consent gate: generate(false) refused, no provider call": {
+      "pass": true,
+      "detail": {
+        "ok": false,
+        "error": "请先勾选同意：本次会把图片发送给 127.0.0.1:9280，受其隐私政策约束"
+      }
+    },
+    "illustration flow: ready after 5 batch calls": {
+      "pass": true,
+      "detail": {
+        "result": {
+          "createdAt": "2026-12-18T13:54:35.324Z",
+          "model": "mock-image-1",
+          "sourceKind": "illustration",
+          "width": 1024,
+          "height": 1280
+        },
+        "used": 5,
+        "calls": [
+          "idleA",
+          "idleB",
+          "click",
+          "drag",
+          "sleep"
+        ]
+      }
+    },
+    "provider request: multipart image + model + Bearer key on every call": {
+      "pass": true,
+      "detail": [
+        {
+          "at": "2026-12-18T13:54:35.029Z",
+          "kind": "idleA",
+          "authOk": true,
+          "contentType": "multipart/form-data; boundary=----formdata-undici-091971389111",
+          "hasImage": true,
+          "hasModel": true,
+          "bytes": 5852
+        },
+        {
+          "at": "2026-12-18T13:54:35.084Z",
+          "kind": "idleB",
+          "authOk": true,
+          "contentType": "multipart/form-data; boundary=----formdata-undici-054316704250",
+          "hasImage": true,
+          "hasModel": true,
+          "bytes": 5875
+        },
+        {
+          "at": "2026-12-18T13:54:35.118Z",
+          "kind": "click",
+          "authOk": true,
+          "contentType": "multipart/form-data; boundary=----formdata-undici-003780286525",
+          "hasImage": true,
+          "hasModel": true,
+          "bytes": 5860
+        },
+        {
+          "at": "2026-12-18T13:54:35.154Z",
+          "kind": "drag",
+          "authOk": true,
+          "contentType": "multipart/form-data; boundary=----formdata-undici-068368805435",
+          "hasImage": true,
+          "hasModel": true,
+          "bytes": 5906
+        },
+        {
+          "at": "2026-12-18T13:54:35.195Z",
+          "kind": "sleep",
+          "authOk": true,
+          "contentType": "multipart/form-data; boundary=----formdata-undici-041060987198",
+          "hasImage": true,
+          "hasModel": true,
+          "bytes": 5884
+        },
+        {
+          "at": "2026-12-18T13:54:36.108Z",
+          "kind": "character",
+          "authOk": true,
+          "contentType": "multipart/form-data; boundary=----formdata-undici-049729812383",
+          "hasImage": true,
+          "hasModel": true,
+          "bytes": 8185
+        },
+        {
+          "at": "2026-12-18T13:54:36.851Z",
+          "kind": "idleA",
+          "authOk": true,
+          "contentType": "multipart/form-data; boundary=----formdata-undici-096360769656",
+          "hasImage": true,
+          "hasModel": true,
+          "bytes": 9193
+        },
+        {
+          "at": "2026-12-18T13:54:36.883Z",
+          "kind": "idleB",
+          "authOk": true,
+          "contentType": "multipart/form-data; boundary=----formdata-undici-067982311159",
+          "hasImage": true,
+          "hasModel": true,
+          "bytes": 9216
+        },
+        {
+          "at": "2026-12-18T13:54:36.927Z",
+          "kind": "click",
+          "authOk": true,
+          "contentType": "multipart/form-data; boundary=----formdata-undici-097167115829",
+          "hasImage": true,
+          "hasModel": true,
+          "bytes": 9201
+        },
+        {
+          "at": "2026-12-18T13:54:36.961Z",
+          "kind": "drag",
+          "authOk": true,
+          "contentType": "multipart/form-data; boundary=----formdata-undici-044286312040",
+          "hasImage": true,
+          "hasModel": true,
+          "bytes": 9247
+        },
+        {
+          "at": "2026-12-18T13:54:36.994Z",
+          "kind": "sleep",
+          "authOk": true,
+          "contentType": "multipart/form-data; boundary=----formdata-undici-098873203741",
+          "hasImage": true,
+          "hasModel": true,
+          "bytes": 9225
+        },
+        {
+          "at": "2026-12-18T13:54:37.623Z",
+          "kind": "idleA",
+          "authOk": true,
+          "contentType": "multipart/form-data; boundary=----formdata-undici-057944157018",
+          "hasImage": true,
+          "hasModel": true,
+          "bytes": 5852
+        },
+        {
+          "at": "2026-12-18T13:54:37.649Z",
+          "kind": "idleB",
+          "authOk": true,
+          "contentType": "multipart/form-data; boundary=----formdata-undici-027913959250",
+          "hasImage": true,
+          "hasModel": true,
+          "bytes": 5875
+        },
+        {
+          "at": "2026-12-18T13:54:37.687Z",
+          "kind": "click",
+          "authOk": true,
+          "contentType": "multipart/form-data; boundary=----formdata-undici-076876356912",
+          "hasImage": true,
+          "hasModel": true,
+          "bytes": 5860
+        },
+        {
+          "at": "2026-12-18T13:54:38.061Z",
+          "kind": "click",
+          "authOk": true,
+          "contentType": "multipart/form-data; boundary=----formdata-undici-059194788114",
+          "hasImage": true,
+          "hasModel": true,
+          "bytes": 5860
+        },
+        {
+          "at": "2026-12-18T13:54:38.063Z",
+          "kind": "drag",
+          "authOk": true,
+          "contentType": "multipart/form-data; boundary=----formdata-undici-054020992302",
+          "hasImage": true,
+          "hasModel": true,
+          "bytes": 5906
+        },
+        {
+          "at": "2026-12-18T13:54:38.096Z",
+          "kind": "sleep",
+          "authOk": true,
+          "contentType": "multipart/form-data; boundary=----formdata-undici-067427388745",
+          "hasImage": true,
+          "hasModel": true,
+          "bytes": 5884
+        },
+        {
+          "at": "2026-12-18T13:54:38.566Z",
+          "kind": "click",
+          "authOk": true,
+          "contentType": "multipart/form-data; boundary=----formdata-undici-098512052077",
+          "hasImage": true,
+          "hasModel": true,
+          "bytes": 5860
+        },
+        {
+          "at": "2026-12-18T13:54:38.889Z",
+          "kind": "idleA",
+          "authOk": true,
+          "contentType": "multipart/form-data; boundary=----formdata-undici-084789283296",
+          "hasImage": true,
+          "hasModel": true,
+          "bytes": 5852
+        },
+        {
+          "at": "2026-12-18T13:54:38.911Z",
+          "kind": "idleB",
+          "authOk": true,
+          "contentType": "multipart/form-data; boundary=----formdata-undici-039481262680",
+          "hasImage": true,
+          "hasModel": true,
+          "bytes": 5875
+        },
+        {
+          "at": "2026-12-18T13:54:38.943Z",
+          "kind": "click",
+          "authOk": true,
+          "contentType": "multipart/form-data; boundary=----formdata-undici-025032793279",
+          "hasImage": true,
+          "hasModel": true,
+          "bytes": 5860
+        },
+        {
+          "at": "2026-12-18T13:54:39.323Z",
+          "kind": "click",
+          "authOk": true,
+          "contentType": "multipart/form-data; boundary=----formdata-undici-051682211693",
+          "hasImage": true,
+          "hasModel": true,
+          "bytes": 5860
+        },
+        {
+          "at": "2026-12-18T13:54:39.349Z",
+          "kind": "drag",
+          "authOk": true,
+          "contentType": "multipart/form-data; boundary=----formdata-undici-060203691031",
+          "hasImage": true,
+          "hasModel": true,
+          "bytes": 5906
+        },
+        {
+          "at": "2026-12-18T13:54:39.382Z",
+          "kind": "sleep",
+          "authOk": true,
+          "contentType": "multipart/form-data; boundary=----formdata-undici-098377216021",
+          "hasImage": true,
+          "hasModel": true,
+          "bytes": 5884
+        },
+        {
+          "at": "2026-12-18T13:54:39.584Z",
+          "kind": "idleA",
+          "authOk": true,
+          "contentType": "multipart/form-data; boundary=----formdata-undici-036104935916",
+          "hasImage": true,
+          "hasModel": true,
+          "bytes": 5852
+        },
+        {
+          "at": "2026-12-18T13:54:39.607Z",
+          "kind": "idleB",
+          "authOk": true,
+          "contentType": "multipart/form-data; boundary=----formdata-undici-025098649730",
+          "hasImage": true,
+          "hasModel": true,
+          "bytes": 5875
+        },
+        {
+          "at": "2026-12-18T13:54:39.639Z",
+          "kind": "click",
+          "authOk": true,
+          "contentType": "multipart/form-data; boundary=----formdata-undici-096111634807",
+          "hasImage": true,
+          "hasModel": true,
+          "bytes": 5860
+        },
+        {
+          "at": "2026-12-18T13:54:40.043Z",
+          "kind": "click",
+          "authOk": true,
+          "contentType": "multipart/form-data; boundary=----formdata-undici-048394648049",
+          "hasImage": true,
+          "hasModel": true,
+          "bytes": 5860
+        },
+        {
+          "at": "2026-12-18T13:54:40.069Z",
+          "kind": "drag",
+          "authOk": true,
+          "contentType": "multipart/form-data; boundary=----formdata-undici-011996379770",
+          "hasImage": true,
+          "hasModel": true,
+          "bytes": 5906
+        },
+        {
+          "at": "2026-12-18T13:54:40.112Z",
+          "kind": "sleep",
+          "authOk": true,
+          "contentType": "multipart/form-data; boundary=----formdata-undici-033871889738",
+          "hasImage": true,
+          "hasModel": true,
+          "bytes": 5884
+        },
+        {
+          "at": "2026-12-18T13:54:40.202Z",
+          "kind": "idleA",
+          "authOk": true,
+          "contentType": "multipart/form-data; boundary=----formdata-undici-092443740201",
+          "hasImage": true,
+          "hasModel": true,
+          "bytes": 5852
+        },
+        {
+          "at": "2026-12-18T13:54:40.263Z",
+          "kind": "character",
+          "authOk": true,
+          "contentType": "multipart/form-data; boundary=----formdata-undici-028254928219",
+          "hasImage": true,
+          "hasModel": true,
+          "bytes": 8185
+        }
+      ]
+    },
+    "temporary files removed after success": {
+      "pass": true,
+      "detail": null
+    },
+    "success files exist (sprite, character, meta)": {
+      "pass": true,
+      "detail": null
+    },
+    "PNG is 1024x1280 RGBA with 20 non-empty cells and transparent corners": {
+      "pass": true,
+      "detail": {
+        "w": 1024,
+        "h": 1280,
+        "mode": "RGBA",
+        "nonEmpty": 20,
+        "cells": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "alphaCorners": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "UI shows sprite preview + export/import buttons after success": {
+      "pass": true,
+      "detail": null
+    },
+    "export: user-chosen path/name works and .png is appended": {
+      "pass": true,
+      "detail": {
+        "ok": true,
+        "path": "D:\\xinchongup\\.t\\audit\\ai-sprite-out\\我的 自定义名字.png"
+      }
+    },
+    "export: last export dir remembered in meta": {
+      "pass": true,
+      "detail": "D:\\xinchongup\\.t\\audit\\ai-sprite-out"
+    },
+    "import & apply: new L3 pet exists, active and uses generated name": {
+      "pass": true,
+      "detail": {
+        "activeId": "ai-12-18-215435",
+        "name": "AI 角色 12-18 215435"
+      }
+    },
+    "import & apply: stored pet sprite identical to generated sprite": {
+      "pass": true,
+      "detail": null
+    },
+    "import & apply UI note shows success after reload": {
+      "pass": true,
+      "detail": "已导入并应用为当前桌宠（默认台词、当前音色）。"
+    },
+    "reset: task cleared but last success result kept": {
+      "pass": true,
+      "detail": null
+    },
+    "photo pick: accepted": {
+      "pass": true,
+      "detail": {
+        "ok": true
+      }
+    },
+    "photo redraw: exactly 1 call, character ready and awaiting user confirmation": {
+      "pass": true,
+      "detail": {
+        "calls": [
+          "character"
+        ],
+        "stage": "character-ready"
+      }
+    },
+    "photo redraw: character PNG stored temporarily with transparency": {
+      "pass": true,
+      "detail": null
+    },
+    "photo UI: preview and confirm button shown before generation": {
+      "pass": true,
+      "detail": null
+    },
+    "confirm character: still no animation call yet": {
+      "pass": true,
+      "detail": null
+    },
+    "photo flow: total 6 calls (1 redraw + 5 batches), usedCalls tracks task": {
+      "pass": true,
+      "detail": {
+        "calls": [
+          "character",
+          "idleA",
+          "idleB",
+          "click",
+          "drag",
+          "sleep"
+        ],
+        "used": 6
+      }
+    },
+    "photo flow: source temp removed after success; current re-character exists": {
+      "pass": true,
+      "detail": null
+    },
+    "failure: click failed after 1 auto retry; other 4 batches succeeded": {
+      "pass": true,
+      "detail": {
+        "failed": [
+          "click"
+        ],
+        "used": 6,
+        "calls": [
+          "idleA",
+          "idleB",
+          "click",
+          "click",
+          "drag",
+          "sleep"
+        ],
+        "error": "图像服务暂时异常（HTTP 500），请稍后再试：synthetic click failure"
+      }
+    },
+    "failure: error message is human-readable HTTP 500": {
+      "pass": true,
+      "detail": "图像服务暂时异常（HTTP 500），请稍后再试：synthetic click failure"
+    },
+    "failure UI: retry button says it will call once more": {
+      "pass": true,
+      "detail": null
+    },
+    "manual retry: exactly 1 new call, only failed click batch rerun, then ready": {
+      "pass": true,
+      "detail": {
+        "retryCalls": [
+          "click"
+        ],
+        "used": 7
+      }
+    },
+    "auto retry: transient click failure retried once and run succeeds (6 calls)": {
+      "pass": true,
+      "detail": {
+        "used": 6,
+        "calls": [
+          "idleA",
+          "idleB",
+          "click",
+          "click",
+          "drag",
+          "sleep"
+        ]
+      }
+    },
+    "quality gate: blank click quadrant fails the batch after 1 auto retry, not ready": {
+      "pass": true,
+      "detail": {
+        "failed": [
+          "click"
+        ],
+        "calls": [
+          "idleA",
+          "idleB",
+          "click",
+          "click",
+          "drag",
+          "sleep"
+        ],
+        "error": "点击 · 4 帧：2×2 帧图的第 1 格是空白的，无法组成动作"
+      }
+    },
+    "quality gate: failed run did not overwrite last successful result": {
+      "pass": true,
+      "detail": {
+        "error": "点击 · 4 帧：2×2 帧图的第 1 格是空白的，无法组成动作",
+        "exportOfLastSuccess": true
+      }
+    },
+    "auth error: stops after 1 call (no 5x repeat), all remaining batches listed, message names 401": {
+      "pass": true,
+      "detail": {
+        "calls": 1,
+        "used": 1,
+        "error": "图像 API Key 无效或没有调用权限（HTTP 401）：synthetic unauthorized"
+      }
+    },
+    "temporary source exists before cancel": {
+      "pass": true,
+      "detail": null
+    },
+    "cancel: returns to idle, temp dir (incl. source photo) removed, last success kept": {
+      "pass": true,
+      "detail": {
+        "callsAfter": 1,
+        "result": "2026-12-18T13:54:39.508Z"
+      }
+    },
+    "window-close setup: temp source exists": {
+      "pass": true,
+      "detail": null
+    },
+    "window close: cancels task and deletes temp source (incl. photo), last success kept": {
+      "pass": true,
+      "detail": {
+        "afterCloseError": "",
+        "stage": "idle",
+        "tempExists": false
+      }
+    },
+    "window reopen: settings page still responds and result retained": {
+      "pass": true,
+      "detail": null
+    },
+    "privacy report: hasImageKey true, host is local test server, lists image-key and ai-sprites": {
+      "pass": true,
+      "detail": {
+        "host": "127.0.0.1:9280",
+        "items": [
+          {
+            "id": "image-key",
+            "label": "图像 API Key",
+            "what": "你为 AI 雪碧图配置的图像服务 Key，用 Windows DPAPI 加密保存；与聊天 Key 分开",
+            "path": "image-key.bin",
+            "exists": true,
+            "bytes": 48,
+            "files": 1,
+            "clearable": true
+          },
+          {
+            "id": "ai-sprites",
+            "label": "AI 生成的角色图",
+            "what": "AI 雪碧图最近一次成功结果：透明角色参考立绘、雪碧图与少量元信息；不含原始照片",
+            "path": "ai-sprites",
+            "exists": true,
+            "bytes": 216186,
+            "files": 3,
+            "clearable": true
+          }
+        ]
+      }
+    },
+    "privacy report: old chat key not configured, image key separate": {
+      "pass": true,
+      "detail": null
+    },
+    "restart: last success summary retained, task idle, image key still present": {
+      "pass": true,
+      "detail": {
+        "result": {
+          "createdAt": "2026-12-18T13:54:39.508Z",
+          "model": "mock-image-1",
+          "sourceKind": "illustration",
+          "width": 1024,
+          "height": 1280
+        },
+        "hasKey": true,
+        "stage": "idle"
+      }
+    },
+    "restart: sprite preview loads from saved result": {
+      "pass": true,
+      "detail": null
+    },
+    "restart: image API key is still decryptable (DPAPI survives normal restart)": {
+      "pass": true,
+      "detail": "sk-…-key"
+    },
+    "restart: export of retained result works": {
+      "pass": true,
+      "detail": {
+        "ok": true,
+        "path": "D:\\xinchongup\\.t\\audit\\ai-sprite-out\\after-restart-export.png"
+      }
+    },
+    "privacy clear image-key: key removed, last result still kept": {
+      "pass": true,
+      "detail": {
+        "cleared": [
+          "image-key"
+        ],
+        "hasImageKey": false
+      }
+    },
+    "privacy clear image-key: chat key unaffected": {
+      "pass": true,
+      "detail": null
+    },
+    "privacy clear ai-sprites: result files removed, status result null": {
+      "pass": true,
+      "detail": {
+        "cleared": [
+          "ai-sprites"
+        ],
+        "result": null,
+        "exists": false
+      }
+    }
+  }
+}

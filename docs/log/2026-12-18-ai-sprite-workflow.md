@@ -1,5 +1,7 @@
 # 2026-12-18 · AI 雪碧图工作流（自备图像 Key + 透明立绘 / 照片重绘）
 
+> **后续（2026-12-18 晚）**：已新增 **豆包 · 火山方舟 Seedream** 适配与「接口类型」下拉。本文中「只支持 OpenAI 兼容」「不调用 `/images/generations`」等描述是 v1 当时状态，已被后续更新取代；最新口径见 [`2026-12-18-doubao-image-provider.md`](2026-12-18-doubao-image-provider.md) 与 [`../specs/ai-sprite-workflow.md`](../specs/ai-sprite-workflow.md)。
+
 - 处理人：林予炫
 - 来源：用户「接入自己的 API Key → 上传立绘 → 一键导出雪碧图」需求；经 `/grill-me` 3 轮 + 最终规格确认
 - 规格：[`docs/specs/ai-sprite-workflow.md`](../specs/ai-sprite-workflow.md)

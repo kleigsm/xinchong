@@ -13,13 +13,17 @@
   - **透明底立绘**（PNG，沿用 L2 单图规格：0.7–1.4 长宽比、128–1024px、有透明区域）：直接作参考图，跳过重绘。
   - **照片**（PNG/JPG/WebP，≤20MB，短边 ≥256px）：AI 自动抠图并重绘为 **Q 版手绘贴纸风、透明底、全身**角色；**必须用户确认后才进入动画**。
   - 照片仅接受**单张、单主体**（一人或一只宠物）；多人/多宠/主体不清请先裁剪。首版不做人脸识别，靠用户勾选授权声明 + 生成后人工确认把关。
-- 首版不开放：风格选择 / 自由提示词 / 多角色同图 / 视频输入 / 自建服务器 / 非 OpenAI 兼容协议。
+- 首版不开放：风格选择 / 自由提示词 / 多角色同图 / 视频输入 / 自建服务器 / 除 OpenAI 兼容与豆包外的其它私有协议。
 
 ## 2. 图像服务 Key 与隐私（opt-in）
 
 - 新增**独立的图像 API Key**：`image-key.bin`，Electron `safeStorage`（Windows DPAPI）本机加密，与聊天 `chat-key.bin` 分开；不进 `settings.json`、日志、诊断包。
-- 设置项只存 `aiImageBaseUrl`（默认空）+ `aiImageModel`（默认空），不预置厂商/模型；Key 由用户填写。
-- 支持协议：**OpenAI 兼容 Images API**，`POST {baseUrl}/images/edits`（multipart：`model` / `prompt` / `n=1` / `size=1024x1024` / `image`；Bearer 鉴权）；响应支持 `data[].b64_json` 或 `data[].url`。其他协议明确报错「不是 OpenAI 兼容 Images API」。
+- 设置项只存接口类型 `aiImageProvider`（`openai` / `doubao`）+ `aiImageBaseUrl` + `aiImageModel`，不预置 Key；Key 由用户填写。UI 用「接口类型」下拉切换，切换时只对空值/上一个类型的默认值自动填入新默认（用户自定义值保留）。
+- 支持两种协议，由用户选择：
+  - **OpenAI 兼容 Images API**（`openai`）：`POST {baseUrl}/images/edits`，multipart `model` / `prompt` / `n=1` / `size=1024x1024` / `image`，Bearer 鉴权；响应支持 `data[].b64_json` 或 `data[].url`。默认示例 Base URL `https://api.openai.com/v1`、模型占位 `gpt-image-2.5-sunburst`（可改）。
+  - **豆包 · 火山方舟 Seedream**（`doubao`）：`POST {baseUrl}/images/generations`，**JSON**（不是 multipart）：`model` / `prompt` / `image: "data:image/png;base64,…"` / `size:"2048x2048"` / `response_format:"b64_json"` / `watermark:false`，Bearer 鉴权；响应同样解析 `data[].b64_json` 或 `data[].url`。默认 Base URL `https://ark.cn-beijing.volces.com/api/v3`，模型占位 `doubao-seedream-5-0-pro-260628`（填方舟控制台的 Model ID 或接入点 ID，可改）。
+  - 豆包图生图/图像编辑也走 `/images/generations`，不调用 OpenAI 的 `/images/edits`；不发送 OpenAI 专用的 `n`，也不发送 `background` / `output_format`（不同 Seedream 子型号支持不一致）。白底仍由 prompt + 本地 flood-fill 抠透明处理。
+  - 其它非上述两类的私有协议明确报错；不再笼统承诺「任意厂商」。
 - 默认完全不出网。只有用户点击「开始重绘 / 生成」且请求带 `consent=true` 才发请求；界面有强制勾选「我知道：点击重绘/生成会把当前照片或立绘发送给上面填写的图像服务商」。`generate(false)` / `redraw(false)` 主进程直接拒绝。
 - 隐私页：新增「图像 API Key」「AI 生成的角色图」两项清单与单独清除；`networkStatus` 同时考虑聊天 Key 与图像 Key（仅主动时出网，点名图像主机）；新增「使用 AI 雪碧图时会发送什么」卡片。
 - 上传原图/立绘只在 `userData/ai-sprites/tmp/` 存任务期间；成功、取消、失败后放弃、关闭/隐藏控制中心、应用退出都会清除（包含原图）。**原始照片不长期落盘**。
@@ -33,7 +37,7 @@
 | 步骤 | 批 | 成功路径调用数 | 说明 |
 |---|---|---|---|
 | 照片 → Q 版角色立绘 | `redraw` | 1（仅照片） | 自动重试最多 1 次 → 照片流程最多 2 次 |
-| 待机前 4 帧 | `idleA` | 1 | 每批一张 1024×1024 的 **2×2 四格帧图**，程序切 4 格 |
+| 待机前 4 帧 | `idleA` | 1 | 每批一张**正方形 2×2 四格帧图**（OpenAI 请求 1024×1024；豆包请求 2048×2048），程序切 4 格并缩到 256 |
 | 待机后 4 帧 | `idleB` | 1 | 同上 |
 | 点击 4 帧 | `click` | 1 | 同上 |
 | 拖拽 4 帧 | `drag` | 1 | 同上 |
@@ -83,12 +87,13 @@
 3. 强制授权：`consent=false` 拒绝且 0 次网络；原图任务结束/取消/关窗删除；
 4. 自动重试 ≤1/批、自动上限 12、手动只重试失败批且明确提示 +1 次、取消/关窗清理、校验失败阻断、导出路径自定义、重开保留最近成功结果；
 5. 自动化全过；PNG 通过现有导入器并被真实播放器使用（导入后 `activePetId` 指向新 L3 角色）；**观感需人工看真实厂商结果**；
-6. 自动化使用本地 fake OpenAI-compatible 服务；仓库没有真实图像 Key，**真实厂商调用未测**，需用户本机 Key 烟测。
+6. 自动化使用本地 fake 服务（分别模拟 OpenAI Images edits 与火山方舟 `/images/generations`）；仓库没有真实图像 Key，**真实厂商调用未测**，需用户本机 Key 烟测。
 
 ## 6. 已知限制（实现日志会再写）
 
 - 没有真实厂商 Key；所有成功图来自本地生成的几何图形 fixture，只能证明流程/规格/校验，不能证明模型画质、角色一致性和 2×2 prompt 遵循率。
-- 「OpenAI 兼容」只覆盖使用 `/images/edits`、multipart 返回 `b64_json`/`url` 的服务；私有协议不支持；不调用 `/images/generations`。
+- OpenAI 兼容只覆盖使用 `/images/edits`、multipart 返回 `b64_json`/`url` 的服务；豆包只覆盖火山方舟 OpenAI-style JSON `/images/generations` 的 Seedream 系列（请求字段见上）；不实现其它私有协议。
+- 豆包适配按官方文档的 2026-12 版参数设计（`size:"2048x2048"` 在 4.0/4.5/5.0/5.5 允许范围内；`response_format:"b64_json"`；`watermark:false`），**尚未用真实方舟 Key 实测**；不同 Seedream 型号可能返回 url/尺寸差异，界面会明确报错可重试。默认占位只是一个示例型号，实际请填账号已开通的 Model ID 或接入点 ID。
 - 自动抠图为纯色均匀背景 flood-fill，复杂背景/阴影/半透明边缘不保证完美。
 - 单主体/公众人物仅靠用户声明与预览确认，不做人脸识别或自动内容审核。
 - Electron `safeStorage` 密钥在**正常退出**后重新可解密；强制 `taskkill` 可能令当次加密的 Key 无法解密（现有聊天 Key 同样机制）——不是本功能新增。

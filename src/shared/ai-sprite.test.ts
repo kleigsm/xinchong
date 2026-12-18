@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  DEFAULT_DOUBAO_BASE_URL,
+  DEFAULT_DOUBAO_MODEL,
+  DEFAULT_OPENAI_BASE_URL,
+  DEFAULT_OPENAI_MODEL,
   AI_SPRITE_AUTO_MAX_CALLS,
   AI_SPRITE_BATCHES,
   AI_SPRITE_CELL,
@@ -9,6 +13,7 @@ import {
   AI_SPRITE_ROWS,
   AI_SPRITE_TOTAL_FRAMES,
   AI_SPRITE_WIDTH,
+  aiDoubaoImageUrl,
   aiImageEditUrl,
   aiImageHost,
   aiProviderUrl,
@@ -17,6 +22,7 @@ import {
   defaultAiSpriteExportName,
   emptyAiSpriteTask,
   normalizeAiBaseUrl,
+  normalizeAiImageProvider,
   validateAiProviderFields,
 } from "./ai-sprite";
 
@@ -58,6 +64,26 @@ describe("OpenAI 兼容端点与配置", () => {
     expect(normalizeAiBaseUrl("https://api.example.com/v1/images/edits")).toBe("https://api.example.com/v1");
     expect(aiImageEditUrl("http://127.0.0.1:9280/v1/")).toBe("http://127.0.0.1:9280/v1/images/edits");
     expect(aiImageHost("http://127.0.0.1:9280/v1")).toBe("127.0.0.1:9280");
+  });
+
+  it("豆包 / 火山方舟走 images/generations；贴完整路径也会被归一", () => {
+    expect(normalizeAiBaseUrl("https://ark.cn-beijing.volces.com/api/v3/images/generations")).toBe(
+      "https://ark.cn-beijing.volces.com/api/v3",
+    );
+    expect(aiDoubaoImageUrl("https://ark.cn-beijing.volces.com/api/v3")).toBe(
+      "https://ark.cn-beijing.volces.com/api/v3/images/generations",
+    );
+    expect(DEFAULT_DOUBAO_BASE_URL).toBe("https://ark.cn-beijing.volces.com/api/v3");
+    expect(DEFAULT_DOUBAO_MODEL).toContain("doubao-seedream");
+    expect(DEFAULT_OPENAI_BASE_URL).toBe("https://api.openai.com/v1");
+    expect(DEFAULT_OPENAI_MODEL).toContain("gpt-image");
+  });
+
+  it("接口类型只接受 openai / doubao；旧设置或脏值回退 openai", () => {
+    expect(normalizeAiImageProvider("doubao")).toBe("doubao");
+    expect(normalizeAiImageProvider("openai")).toBe("openai");
+    expect(normalizeAiImageProvider(undefined)).toBe("openai");
+    expect(normalizeAiImageProvider("evil")).toBe("openai");
   });
 
   it("只接受 http/https URL + 非空模型名", () => {
