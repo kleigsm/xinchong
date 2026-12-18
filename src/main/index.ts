@@ -5,6 +5,7 @@ import { initAutoStart } from "./autostart";
 import { buildDiagnosticEntries } from "./diagnostic-bundle";
 import { createZip } from "./zip";
 import { registerSettingsApi } from "./api";
+import { disposeAiSprite } from "./ai-sprite";
 import { destroyQuickPanel, registerQuickPanel } from "./quick-panel";
 import { flushChats } from "./chat-store";
 import { installCrashLogging } from "./crash-log";
@@ -191,6 +192,7 @@ app.whenReady().then(() => {
 
 /** 退出清理：停掉所有常驻定时器，并强制销毁带 close 拦截的辅助窗口 */
 function cleanupForExit(): void {
+  disposeAiSprite();
   stopHitTesting?.();
   stopHitTesting = null;
   stopWatchingDisplays?.();

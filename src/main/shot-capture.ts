@@ -70,6 +70,14 @@ async function captureSettings(): Promise<void> {
       );
       await wait(500);
       await save(win, `settings-${page}-${theme}`);
+      if (page === "pets") {
+        // AI 雪碧图卡片在「我的形象」页下半部分，普通首屏截图看不到；单独给一张基准图
+        await win.webContents.executeJavaScript(
+          `document.getElementById('ai-base-url')?.closest('.card')?.scrollIntoView({ block: 'start' });`,
+        );
+        await wait(400);
+        await save(win, `settings-ai-sprite-${theme}`);
+      }
     }
   }
 

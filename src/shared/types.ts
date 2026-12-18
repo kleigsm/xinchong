@@ -101,6 +101,10 @@ export interface Settings {
   voiceVolume: number;
   /** P2-9 当前使用的台词声音包 id；null = 内置三套音色 */
   voicePack: string | null;
+  /** AI 雪碧图：OpenAI 兼容 Images API 的 Base URL（密钥单独 DPAPI 保存，不在这里） */
+  aiImageBaseUrl: string;
+  /** AI 雪碧图：图像模型名，例如 gpt-image-1 */
+  aiImageModel: string;
 }
 
 /** preload 通过 contextBridge 暴露给渲染进程的 API */

@@ -45,6 +45,22 @@ describe("networkStatus", () => {
     expect(status.title).toContain("主动");
     expect(status.detail).toContain("api.deepseek.com");
   });
+
+  it("只有图像 Key：只有主动生成 AI 雪碧图时才出网，并点名用户填的主机", () => {
+    const status = networkStatus(false, { hasKey: true, host: "img.example.test" });
+    expect(status.online).toBe(true);
+    expect(status.title).toContain("主动生成");
+    expect(status.detail).toContain("img.example.test");
+    expect(status.detail).not.toContain("api.deepseek.com");
+  });
+
+  it("聊天与图像 Key 都有：两处出网都说明，且都强调主动触发", () => {
+    const status = networkStatus(true, { hasKey: true, host: "img.example.test" });
+    expect(status.online).toBe(true);
+    expect(status.detail).toContain("api.deepseek.com");
+    expect(status.detail).toContain("img.example.test");
+    expect(status.detail).toContain("点击生成 AI 雪碧图");
+  });
 });
 
 describe("sumBytes", () => {

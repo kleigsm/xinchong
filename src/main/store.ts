@@ -2,6 +2,7 @@ import { app } from "electron";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Settings } from "../shared/types";
+import { normalizeAiBaseUrl } from "../shared/ai-sprite";
 import { normalizeDisplayMode } from "./display-mode";
 
 /**
@@ -61,6 +62,9 @@ const DEFAULTS: Settings = {
   voiceVolume: 1,
   // P2-9 台词声音包：默认用内置三套音色
   voicePack: null,
+  // AI 雪碧图：用户自备 OpenAI 兼容图像 API；不预置厂商
+  aiImageBaseUrl: "",
+  aiImageModel: "",
 };
 
 let cache: Settings | null = null;
@@ -111,6 +115,8 @@ export function getSettings(): Settings {
       voicePack: readVoicePack(parsed.voicePack),
       petPositionX: readPositionCoordinate(parsed.petPositionX),
       petPositionY: readPositionCoordinate(parsed.petPositionY),
+      aiImageBaseUrl: typeof parsed.aiImageBaseUrl === "string" ? normalizeAiBaseUrl(parsed.aiImageBaseUrl) : "",
+      aiImageModel: typeof parsed.aiImageModel === "string" ? parsed.aiImageModel.trim().slice(0, 120) : "",
     };
     console.log(`[store] loaded ${settingsPath()}`);
   } catch (error) {
