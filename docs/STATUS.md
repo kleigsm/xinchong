@@ -238,6 +238,12 @@
 | **官网形象广场 / 投稿合并** | ✅ 2026-12-17 官网 PR #3（形象广场）与 #4（形象投稿）已由 kleigsm 合并；主仓日志 PR #119 已合并 |
 | **客户端外观大厅外链（轻量化）** | 外观大厅页由占位改为官网入口：点击「打开官网外观大厅」用系统浏览器打开 `https://xinchong-site.onrender.com/gallery`，客户端不内置画廊数据（分支 `feat/p2-16-hall-link`） |
 
+## 九点十二、2026-12-18 图标更新
+
+| 事项 | 状态 |
+|---|---|
+| **应用图标 / 托盘图标** | 已换成珊瑚橙底 + 黄色桌宠头像；`build/icon.png` 与 `src/main/tray.ts` 同步；分支 `feat/icon-pet-coral`，`typecheck` / 151 测试 / `build` / `build:win` 通过 |
+
 ## 十、环境与约定（新人必看）
 
 - **项目路径必须是短英文**（`E:\xinchong` / `D:\xinchong`），中文路径会让 Electron **静默崩溃**
