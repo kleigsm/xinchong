@@ -50,6 +50,7 @@ export interface PetListItem {
   name: string;
   kind: "l2" | "l3";
   thumb: string | null;
+  preview: string | null;
   active: boolean;
 }
 
@@ -77,6 +78,26 @@ function makeThumb(id: string): string | null {
       : image.crop({ x: 0, y: 0, width: frameWidth, height: frameHeight });
 
   return cropped.resize({ width: 72, height: 72, quality: "best" }).toDataURL();
+}
+
+/**
+ * 当前形象的大图：直接用原图（多帧只裁第一帧，不缩小）。
+ * 只为当前激活角色生成，避免把每张原图都塞进渲染层。
+ */
+function makePreview(id: string): string | null {
+  const stored = readPet(id);
+  if (!stored) return null;
+
+  const image = nativeImage.createFromBuffer(stored.sprite);
+  if (image.isEmpty()) return null;
+
+  const { frameWidth, frameHeight, columns, rows } = stored.pack.sprite;
+  const cropped =
+    columns === 1 && rows === 1
+      ? image
+      : image.crop({ x: 0, y: 0, width: frameWidth, height: frameHeight });
+
+  return `data:image/png;base64,${cropped.toPNG().toString("base64")}`;
 }
 
 /** 广播设置变化：桌宠窗口 + 设置窗口（音效主题切换要立刻生效，不用重启） */
@@ -118,6 +139,7 @@ export function registerSettingsApi(getWindow: () => BrowserWindow | null): void
         name: stored?.pack.name ?? id,
         kind: isStatic ? ("l2" as const) : ("l3" as const),
         thumb: makeThumb(id),
+        preview: id === activeId ? makePreview(id) : null,
         active: id === activeId,
       };
     });

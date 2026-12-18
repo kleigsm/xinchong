@@ -10,6 +10,8 @@ export interface PetListItem {
   kind: "l2" | "l3";
   /** 缩略图 data URL */
   thumb: string | null;
+  /** 当前激活角色的大图 data URL（原图或雪碧图第一帧，仅当前角色返回） */
+  preview: string | null;
   active: boolean;
 }
 

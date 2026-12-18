@@ -284,6 +284,21 @@ function avatarHtml(key: string, size = 44): string {
     : `<div class="avatar" style="${style}">?</div>`;
 }
 
+/**
+ * 舞台大图：自定义角色优先用主进程给的预览（原图 / 雪碧图第一帧），
+ * shelf 仍然用 72px 缩略图，避免把原图塞进每个列表项。
+ */
+function heroAvatarHtml(key: string, size = 300): string {
+  if (key.startsWith("custom:")) {
+    const id = key.slice("custom:".length);
+    const pet = pets.find((item) => item.id === id);
+    if (pet?.preview) {
+      return `<img class="avatar" src="${pet.preview}" alt="" style="width:${size}px;height:${size}px;border-radius:12px;object-fit:contain;" />`;
+    }
+  }
+  return avatarHtml(key, size);
+}
+
 function currentCharacterKey(): string {
   return settings.activePetId ? `custom:${settings.activePetId}` : `builtin:${settings.personality}`;
 }
@@ -1320,7 +1335,7 @@ async function pageHome(): Promise<string> {
     <section class="hero">
       <div class="hero-stage">
         <div class="eyebrow">CURRENT COMPANION</div>
-        <div class="hero-pet">${avatarHtml(currentKey, 300)}</div>
+        <div class="hero-pet">${heroAvatarHtml(currentKey, 300)}</div>
       </div>
       <aside class="glass hero-info">
         <div class="eyebrow">当前形象</div>
