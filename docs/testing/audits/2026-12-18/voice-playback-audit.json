@@ -1,0 +1,70 @@
+{
+  "importAll": {
+    "ok": true,
+    "id": "audit-all-voice",
+    "packs": [
+      {
+        "id": "audit-all-voice",
+        "name": "全台词测试声音",
+        "voice": "本人录音·测试",
+        "license": "self-recorded（仅限本机使用）",
+        "authorizationHolder": "林予炫",
+        "bytes": 6810,
+        "lines": 173
+      }
+    ]
+  },
+  "settingsAfterAll": "audit-all-voice",
+  "allPack": {
+    "bubble": {
+      "text": "早…又见面了",
+      "visible": true
+    },
+    "logs": [
+      "2026-12-18T12:06:43.754Z [log] [renderer] [voice] 播放 shy/bd29fc66（早…又见面了） [声音包 audit-all-voice]"
+    ]
+  },
+  "importNone": {
+    "ok": true,
+    "id": "audit-none-voice",
+    "packs": [
+      {
+        "id": "audit-all-voice",
+        "name": "全台词测试声音",
+        "voice": "本人录音·测试",
+        "license": "self-recorded（仅限本机使用）",
+        "authorizationHolder": "林予炫",
+        "bytes": 6810,
+        "lines": 173
+      },
+      {
+        "id": "audit-none-voice",
+        "name": "无匹配测试声音",
+        "voice": "本人录音·测试",
+        "license": "self-recorded（仅限本机使用）",
+        "authorizationHolder": "林予炫",
+        "bytes": 6810,
+        "lines": 1
+      }
+    ]
+  },
+  "settingsAfterNone": "audit-none-voice",
+  "nonePack": {
+    "bubble": {
+      "text": "呜…吓我一跳",
+      "visible": true
+    },
+    "logs": [
+      "2026-12-18T12:06:47.136Z [log] [renderer] [voice] 播放 shy/19cd979c（呜…吓我一跳）"
+    ]
+  },
+  "checks": {
+    "P2-9 import full-voice pack succeeds": true,
+    "P2-9 matched line plays user pack": true,
+    "P2-9 unmatched line falls back to builtin": true
+  },
+  "summary": {
+    "passed": 3,
+    "total": 3
+  }
+}

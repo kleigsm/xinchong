@@ -1,0 +1,21 @@
+﻿{
+    "at":  "2026-12-18T20:11:40.3380216+08:00",
+    "setupPath":  "D:\\xinchong\\dist\\XinChong-Setup-0.1.2.exe",
+    "setupBytes":  118807755,
+    "setupLastWrite":  "2026-12-18T18:53:52.8725463+08:00",
+    "installExit":  0,
+    "installDirCreated":  true,
+    "installDir":  "%LOCALAPPDATA%\\Programs\\XinChong",
+    "desktopShortcutAfterInstall":  true,
+    "startMenuShortcutAfterInstall":  true,
+    "uninstallEntry":  "芯宠 | version=0.1.2 | uninstall=\"%LOCALAPPDATA%\\Programs\\XinChong\\Uninstall XinChong.exe\" /currentuser",
+    "installedAppLaunched":  true,
+    "installedMainLogHadRendererReady":  true,
+    "installedMainLogHadSettingsReady":  true,
+    "uninstallExit":  0,
+    "installDirExistsAfterUninstall":  false,
+    "desktopShortcutAfterUninstall":  false,
+    "startMenuShortcutAfterUninstall":  false,
+    "uninstallEntryAfterUninstall":  false,
+    "note":  "现有 0.1.2 Setup（文件时间早于本轮最新导航改动）用于安装器行为复审"
+}

@@ -1,0 +1,724 @@
+{
+  "at": "2026-12-18T12:01:43.330Z",
+  "summary": {
+    "passed": 21,
+    "failed": 0,
+    "total": 21
+  },
+  "checks": {
+    "nav-8-items": {
+      "pass": true,
+      "detail": {
+        "active": "pets",
+        "heading": "角色",
+        "activeElement": "",
+        "nav": [
+          {
+            "page": "pets",
+            "label": "我的形象",
+            "tabindex": "0",
+            "current": "page"
+          },
+          {
+            "page": "appearance",
+            "label": "外观",
+            "tabindex": "-1",
+            "current": null
+          },
+          {
+            "page": "sound",
+            "label": "声音",
+            "tabindex": "-1",
+            "current": null
+          },
+          {
+            "page": "behavior",
+            "label": "行为",
+            "tabindex": "-1",
+            "current": null
+          },
+          {
+            "page": "chat",
+            "label": "聊天",
+            "tabindex": "-1",
+            "current": null
+          },
+          {
+            "page": "system",
+            "label": "系统",
+            "tabindex": "-1",
+            "current": null
+          },
+          {
+            "page": "privacy",
+            "label": "隐私",
+            "tabindex": "-1",
+            "current": null
+          },
+          {
+            "page": "about",
+            "label": "关于",
+            "tabindex": "-1",
+            "current": null
+          }
+        ]
+      }
+    },
+    "P1-14 keyboard cycles all 8 tabs": {
+      "pass": true,
+      "detail": [
+        {
+          "focus": "appearance",
+          "active": "appearance",
+          "heading": "外观"
+        },
+        {
+          "focus": "sound",
+          "active": "sound",
+          "heading": "声音"
+        },
+        {
+          "focus": "behavior",
+          "active": "behavior",
+          "heading": "行为"
+        },
+        {
+          "focus": "chat",
+          "active": "chat",
+          "heading": "聊天"
+        },
+        {
+          "focus": "system",
+          "active": "system",
+          "heading": "系统"
+        },
+        {
+          "focus": "privacy",
+          "active": "privacy",
+          "heading": "隐私"
+        },
+        {
+          "focus": "about",
+          "active": "about",
+          "heading": "关于"
+        },
+        {
+          "focus": "pets",
+          "active": "pets",
+          "heading": "角色"
+        }
+      ]
+    },
+    "P1-14 Home/End": {
+      "pass": true,
+      "detail": {
+        "atEnd": "about",
+        "atHome": "pets"
+      }
+    },
+    "P1-14 nav focus ring after keyboard navigation": {
+      "pass": true,
+      "detail": {
+        "tag": "BUTTON",
+        "page": "pets",
+        "focusVisible": true,
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "outlineColor": "rgb(255, 178, 122)"
+      }
+    },
+    "P1-14 focus ring visible on keyboard tab": {
+      "pass": true,
+      "detail": {
+        "tag": "BUTTON",
+        "page": null,
+        "focusVisible": true,
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "outlineColor": "rgb(255, 178, 122)",
+        "navTabStops": [
+          "pets"
+        ],
+        "tabindexes": [
+          "pets:0",
+          "appearance:-1",
+          "sound:-1",
+          "behavior:-1",
+          "chat:-1",
+          "system:-1",
+          "privacy:-1",
+          "about:-1"
+        ]
+      }
+    },
+    "P1-14 roving tabindex": {
+      "pass": true,
+      "detail": {
+        "tag": "BUTTON",
+        "page": null,
+        "focusVisible": true,
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "outlineColor": "rgb(255, 178, 122)",
+        "navTabStops": [
+          "pets"
+        ],
+        "tabindexes": [
+          "pets:0",
+          "appearance:-1",
+          "sound:-1",
+          "behavior:-1",
+          "chat:-1",
+          "system:-1",
+          "privacy:-1",
+          "about:-1"
+        ]
+      }
+    },
+    "P1-14 manual high contrast": {
+      "pass": true,
+      "detail": {
+        "hcBefore": {
+          "bodyClass": "",
+          "navBefore": "rgb(255, 178, 122)",
+          "navBorderLeft": "0px rgb(246, 239, 231)",
+          "cardBorder": "rgba(255, 255, 255, 0.12)",
+          "cardText": "rgb(246, 239, 231)"
+        },
+        "hcOn": {
+          "bodyClass": "high-contrast",
+          "navBorderLeft": "2.66667px rgb(255, 178, 122)",
+          "cardBorder": "rgb(185, 185, 194)",
+          "cardText": "rgb(0, 0, 0)"
+        },
+        "hcSetting": true
+      }
+    },
+    "P1-14 manual high contrast off": {
+      "pass": true,
+      "detail": {
+        "bodyClass": ""
+      }
+    },
+    "P1-14 system prefers-contrast: more": {
+      "pass": true,
+      "detail": {
+        "matchMedia": true,
+        "bodyClass": "high-contrast",
+        "setting": false,
+        "afterResetClass": ""
+      }
+    },
+    "P1-9 window mode not always-on-top (even alwaysOnTop setting on)": {
+      "pass": true,
+      "detail": {
+        "before": [
+          {
+            "title": "芯宠 · 控制中心",
+            "visible": true,
+            "onTop": false,
+            "bounds": {
+              "x": 333,
+              "y": 183,
+              "width": 1040,
+              "height": 702
+            },
+            "focusable": true
+          },
+          {
+            "title": "芯宠",
+            "visible": true,
+            "onTop": true,
+            "bounds": {
+              "x": 1267,
+              "y": 667,
+              "width": 322,
+              "height": 342
+            },
+            "focusable": false
+          }
+        ],
+        "afterWindow": [
+          {
+            "title": "芯宠 · 控制中心",
+            "visible": true,
+            "onTop": false,
+            "bounds": {
+              "x": 333,
+              "y": 183,
+              "width": 1040,
+              "height": 702
+            },
+            "focusable": true
+          },
+          {
+            "title": "芯宠",
+            "visible": true,
+            "onTop": false,
+            "bounds": {
+              "x": 1267,
+              "y": 667,
+              "width": 322,
+              "height": 342
+            },
+            "focusable": false
+          }
+        ],
+        "logsWindow": [
+          "2026-12-18T12:01:53.360Z [log] [window] displayMode=window onTop=false clickThrough=false"
+        ],
+        "settingsWindow": "window",
+        "hintsWindow": "显示模式 像普通小窗口：不置顶、整窗可点，会被其它窗口盖住 全局悬浮仅窗口内",
+        "alwaysOnTopSetting": true,
+        "afterFloating": [
+          {
+            "title": "芯宠 · 控制中心",
+            "visible": true,
+            "onTop": false,
+            "bounds": {
+              "x": 333,
+              "y": 183,
+              "width": 1040,
+              "height": 702
+            },
+            "focusable": true
+          },
+          {
+            "title": "芯宠",
+            "visible": true,
+            "onTop": true,
+            "bounds": {
+              "x": 1267,
+              "y": 667,
+              "width": 322,
+              "height": 342
+            },
+            "focusable": false
+          }
+        ],
+        "logsAll": [
+          "2026-12-18T12:01:53.360Z [log] [window] displayMode=window onTop=false clickThrough=false",
+          "2026-12-18T12:01:54.336Z [log] [window] displayMode=floating onTop=true clickThrough=true"
+        ]
+      }
+    },
+    "P1-9 restore floating": {
+      "pass": true,
+      "detail": {
+        "afterFloat": [
+          {
+            "title": "芯宠 · 控制中心",
+            "visible": true,
+            "onTop": false,
+            "bounds": {
+              "x": 333,
+              "y": 183,
+              "width": 1040,
+              "height": 702
+            },
+            "focusable": true
+          },
+          {
+            "title": "芯宠",
+            "visible": true,
+            "onTop": true,
+            "bounds": {
+              "x": 1267,
+              "y": 667,
+              "width": 322,
+              "height": 342
+            },
+            "focusable": false
+          }
+        ],
+        "logsFloat": [
+          "2026-12-18T12:01:53.360Z [log] [window] displayMode=window onTop=false clickThrough=false",
+          "2026-12-18T12:01:54.336Z [log] [window] displayMode=floating onTop=true clickThrough=true"
+        ]
+      }
+    },
+    "P2-7 default proactiveTalk off + cooldown 5": {
+      "pass": true,
+      "detail": {
+        "ui": {
+          "heading": "行为",
+          "cards": [
+            "作息",
+            "说话",
+            "手势"
+          ],
+          "toggles": [
+            {
+              "key": "proactiveTalk",
+              "pressed": "false"
+            },
+            {
+              "key": "gesturePat",
+              "pressed": "true"
+            },
+            {
+              "key": "gestureAngry",
+              "pressed": "true"
+            }
+          ],
+          "cooldown": [
+            {
+              "value": "0",
+              "label": "关闭",
+              "active": false
+            },
+            {
+              "value": "3",
+              "label": "3 分钟",
+              "active": false
+            },
+            {
+              "value": "5",
+              "label": "5 分钟",
+              "active": true
+            },
+            {
+              "value": "10",
+              "label": "10 分钟",
+              "active": false
+            }
+          ]
+        },
+        "defaults": {
+          "proactiveTalk": false,
+          "sceneCooldownMin": 5
+        },
+        "cooldown3": 3,
+        "cooldownRestored": 5,
+        "proactiveOn": true,
+        "proactiveOff": false
+      }
+    },
+    "P2-7 cooldown + proactive toggle works": {
+      "pass": true,
+      "detail": {
+        "c3": 3,
+        "c5": 5,
+        "proactiveOn": true,
+        "proactiveOff": false
+      }
+    },
+    "P2-12 five presence switches + panel transition": {
+      "pass": true,
+      "detail": {
+        "ui": {
+          "toggles": [
+            {
+              "key": "presenceGaze",
+              "pressed": "true"
+            },
+            {
+              "key": "presenceBlink",
+              "pressed": "true"
+            },
+            {
+              "key": "presenceLanding",
+              "pressed": "true"
+            },
+            {
+              "key": "presenceShadow",
+              "pressed": "true"
+            },
+            {
+              "key": "presencePanelMotion",
+              "pressed": "true"
+            }
+          ],
+          "cardAnim": "page-in",
+          "cardAnimDuration": "0.16s"
+        },
+        "motionOff": {
+          "bodyClass": "no-motion",
+          "cardAnim": "none"
+        },
+        "motionOn": {
+          "bodyClass": "",
+          "cardAnim": "page-in"
+        }
+      }
+    },
+    "P1-13 privacy independent + inventory + copy": {
+      "pass": true,
+      "detail": {
+        "heading": "隐私",
+        "cards": [
+          "一句话",
+          "本机数据清单",
+          "聊天时会发送什么",
+          "运行日志",
+          "清除数据",
+          "我们的承诺"
+        ],
+        "badges": [
+          "图片不上传",
+          "聊天默认关闭",
+          "无账号 / 无遥测",
+          "完全离线"
+        ],
+        "net": "完全离线没有配置聊天 Key，芯宠不会发出任何网络请求。",
+        "inventory": [
+          {
+            "label": "设置",
+            "size": "858 B",
+            "clearAction": null
+          },
+          {
+            "label": "我导入的角色",
+            "size": "—",
+            "clearAction": null
+          },
+          {
+            "label": "我导入的声音包",
+            "size": "—",
+            "clearAction": null
+          },
+          {
+            "label": "聊天 API Key",
+            "size": "—",
+            "clearAction": null
+          },
+          {
+            "label": "对话记录",
+            "size": "—",
+            "clearAction": null
+          },
+          {
+            "label": "运行日志",
+            "size": "14.7 KB",
+            "clearAction": "logs"
+          },
+          {
+            "label": "其它运行时文件",
+            "size": "—",
+            "clearAction": null
+          }
+        ],
+        "logsToggle": "true",
+        "clearAll": true,
+        "textHasSend": true,
+        "textHasKeyEncryption": true,
+        "report": {
+          "totalBytes": 15962,
+          "items": [
+            {
+              "id": "settings",
+              "label": "设置",
+              "exists": true,
+              "bytes": 858,
+              "files": 1,
+              "clearable": false
+            },
+            {
+              "id": "pets",
+              "label": "我导入的角色",
+              "exists": false,
+              "bytes": 0,
+              "files": 0,
+              "clearable": true
+            },
+            {
+              "id": "voice-packs",
+              "label": "我导入的声音包",
+              "exists": false,
+              "bytes": 0,
+              "files": 0,
+              "clearable": true
+            },
+            {
+              "id": "chat-key",
+              "label": "聊天 API Key",
+              "exists": false,
+              "bytes": 0,
+              "files": 0,
+              "clearable": true
+            },
+            {
+              "id": "chats",
+              "label": "对话记录",
+              "exists": false,
+              "bytes": 0,
+              "files": 0,
+              "clearable": true
+            },
+            {
+              "id": "logs",
+              "label": "运行日志",
+              "exists": true,
+              "bytes": 15104,
+              "files": 1,
+              "clearable": true
+            },
+            {
+              "id": "runtime",
+              "label": "其它运行时文件",
+              "exists": true,
+              "bytes": 0,
+              "files": 21,
+              "clearable": false
+            }
+          ],
+          "logsEnabled": true,
+          "packaged": true,
+          "path": "D:\\xinchongup\\.t\\audit\\profile-audit-ui"
+        }
+      }
+    },
+    "P1-13 privacyLogs toggle": {
+      "pass": true,
+      "detail": {
+        "sizeBefore": 15104,
+        "offSetting": false,
+        "sizeOff0": 15864,
+        "sizeOff1": 15864,
+        "whileOffGrew": 0,
+        "onSetting": true,
+        "sizeOn0": 16108,
+        "sizeOn1": 16171,
+        "whileOnGrew": 63
+      }
+    },
+    "P1-13 per-item clear (logs)": {
+      "pass": true,
+      "detail": {
+        "before": {
+          "id": "logs",
+          "label": "运行日志",
+          "what": "排错用；可能包含本机路径，不含对话内容",
+          "path": "main.log",
+          "exists": true,
+          "bytes": 16237,
+          "files": 1,
+          "clearable": true
+        },
+        "after": {
+          "res": {
+            "ok": true,
+            "cleared": [
+              "logs"
+            ],
+            "leftoverBytes": 914
+          },
+          "logs": {
+            "id": "logs",
+            "label": "运行日志",
+            "what": "排错用；可能包含本机路径，不含对话内容",
+            "path": "main.log",
+            "exists": true,
+            "bytes": 56,
+            "files": 1,
+            "clearable": true
+          },
+          "total": 914
+        }
+      }
+    },
+    "P2-15 system page has diagnostics export entry": {
+      "pass": true,
+      "detail": {
+        "heading": "系统",
+        "cards": [
+          "启动",
+          "资源占用",
+          "数据",
+          "诊断",
+          "危险操作"
+        ],
+        "diagnosticsButton": true
+      }
+    },
+    "P1-14 Esc blur then close": {
+      "pass": true,
+      "detail": {
+        "escBefore": {
+          "active": "chat-key-input",
+          "visibility": "visible"
+        },
+        "escFirst": {
+          "active": "BODY",
+          "visibility": "visible"
+        },
+        "escSecond": {
+          "visibility": "hidden"
+        },
+        "reopened": {
+          "visibility": "visible"
+        }
+      }
+    },
+    "P1-14 quick panel focus ring": {
+      "pass": true,
+      "detail": {
+        "title": "芯宠 · 快捷面板",
+        "tag": "BUTTON",
+        "action": "chat",
+        "id": "",
+        "focusVisible": true,
+        "outline": "solid 2px rgb(240, 96, 60)"
+      }
+    },
+    "P1-13 clear all resets data and settings": {
+      "pass": true,
+      "detail": {
+        "clearAll": {
+          "res": {
+            "ok": true,
+            "cleared": [
+              "chats",
+              "pets",
+              "voice-packs",
+              "logs",
+              "settings"
+            ],
+            "leftoverBytes": 173
+          },
+          "beforeTotal": 1439,
+          "afterTotal": 578,
+          "afterItems": [
+            {
+              "id": "settings",
+              "exists": false,
+              "bytes": 0
+            },
+            {
+              "id": "pets",
+              "exists": false,
+              "bytes": 0
+            },
+            {
+              "id": "voice-packs",
+              "exists": false,
+              "bytes": 0
+            },
+            {
+              "id": "chat-key",
+              "exists": false,
+              "bytes": 0
+            },
+            {
+              "id": "chats",
+              "exists": false,
+              "bytes": 0
+            },
+            {
+              "id": "logs",
+              "exists": true,
+              "bytes": 578
+            },
+            {
+              "id": "runtime",
+              "exists": true,
+              "bytes": 0
+            }
+          ]
+        },
+        "settingsAfterAll": null,
+        "settingsFileExists": false
+      }
+    }
+  }
+}

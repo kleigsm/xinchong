@@ -1,0 +1,15 @@
+﻿{
+    "at":  "2026-12-18T20:07:11.6366560+08:00",
+    "crashLogHasUncaughtException":  true,
+    "zipEntries":  [
+                       "system-info.txt",
+                       "settings.json",
+                       "main.log",
+                       "crashes.log"
+                   ],
+    "crashLogHasUnhandledRejection":  true,
+    "aliveAfterCrashHooks":  true,
+    "secretsInZippedSettings":  {
+
+                                }
+}

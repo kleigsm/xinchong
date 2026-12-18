@@ -1,0 +1,33 @@
+﻿{
+    "at":  "2026-12-18T20:09:20.0806583+08:00",
+    "missingLinks":  [
+
+                     ],
+    "checklistLinks":  21,
+    "docsCommit":  "2939465",
+    "baselineCount":  21,
+    "baselines":  [
+                      "glow-cheerful-orange.png",
+                      "glow-shy-pink.png",
+                      "glow-tsundere-rose.png",
+                      "quick-panel.png",
+                      "settings-about-dark.png",
+                      "settings-about-light.png",
+                      "settings-appearance-dark.png",
+                      "settings-appearance-light.png",
+                      "settings-behavior-dark.png",
+                      "settings-behavior-light.png",
+                      "settings-chat-dark.png",
+                      "settings-chat-light.png",
+                      "settings-high-contrast.png",
+                      "settings-pets-dark.png",
+                      "settings-pets-light.png",
+                      "settings-privacy-dark.png",
+                      "settings-privacy-light.png",
+                      "settings-sound-dark.png",
+                      "settings-sound-light.png",
+                      "settings-system-dark.png",
+                      "settings-system-light.png"
+                  ],
+    "lightDarkPairs":  16
+}

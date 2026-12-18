@@ -1,0 +1,59 @@
+{
+  "startedAt": "2026-12-18T12:01:14.476Z",
+  "profile": "D:/xinchongup/.t/audit/profile-idle-audit",
+  "visibleEvents": [
+    {
+      "tMs": 297060,
+      "at": "2026-12-18T12:06:11.536Z",
+      "text": "要不要休息一下"
+    },
+    {
+      "tMs": 297965,
+      "at": "2026-12-18T12:06:12.441Z",
+      "text": "要不要休息一下"
+    },
+    {
+      "tMs": 298480,
+      "at": "2026-12-18T12:06:12.956Z",
+      "text": "要不要休息一下"
+    },
+    {
+      "tMs": 298981,
+      "at": "2026-12-18T12:06:13.457Z",
+      "text": "要不要休息一下"
+    },
+    {
+      "tMs": 299484,
+      "at": "2026-12-18T12:06:13.960Z",
+      "text": "要不要休息一下"
+    },
+    {
+      "tMs": 299998,
+      "at": "2026-12-18T12:06:14.474Z",
+      "text": "要不要休息一下"
+    },
+    {
+      "tMs": 300513,
+      "at": "2026-12-18T12:06:14.989Z",
+      "text": "要不要休息一下"
+    }
+  ],
+  "screenshot": "audit-idle-long-visible.png",
+  "finalBubbleText": "要不要休息一下",
+  "waitedMs": 301029,
+  "settingsFile": null,
+  "settingsBefore": {
+    "proactiveTalk": true,
+    "idleToSleepMs": 0,
+    "hasSeenGuide": true
+  },
+  "endedAt": "2026-12-18T12:06:15.505Z",
+  "settingsAfter": {
+    "proactiveTalk": true,
+    "idleToSleepMs": 0
+  },
+  "mainLogHasIdle": true,
+  "mainLogIdleLines": [
+    "[renderer] [idle] 主动说了一句"
+  ]
+}

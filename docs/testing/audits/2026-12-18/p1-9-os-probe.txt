@@ -1,0 +1,17 @@
+﻿2026-12-18 · P1-9 双通道 · OS 级探针（用 Win32 检查真实窗口）
+方法：打包版 + 隔离 userData；主进程 inspector 把桌宠窗口移到 (20,450)，取 HWND / bounds / isAlwaysOnTop；
+      user32 WindowFromPoint(窗口内透明角落 8,8)；GetWindowLongPtr(GWL_EXSTYLE) 读 WS_EX_TRANSPARENT(0x20) / WS_EX_LAYERED(0x80000)。
+
+[floating / 全局悬浮（默认）]
+info: {"hwnd":"5704078","bounds":{"x":20,"y":450,"width":322,"height":342},"onTop":true,"visible":true,"title":"芯宠"}
+hwnd=57098E hit=1019E root=10198 hitIsSelf=False exstyle=0x8280028 transparent=True layered=True
+sample screen point=(28,458)
+log: 2026-12-18T12:02:22.250Z [log] [window] displayMode=floating onTop=true clickThrough=true
+=> 命中窗口不是桌宠（透明角落穿透到下面的窗口），WS_EX_TRANSPARENT=true。
+
+[window / 仅窗口内（设置 alwaysOnTop 仍为 true）]
+info: {"hwnd":"11077714","bounds":{"x":20,"y":450,"width":322,"height":342},"onTop":false,"visible":true,"title":"芯宠"}
+hwnd=A90852 hit=240A0C root=A90852 hitIsSelf=True exstyle=0x8200000 transparent=False layered=False
+sample screen point=(28,458)
+log: 2026-12-18T12:02:34.709Z [log] [window] displayMode=window onTop=false clickThrough=false
+=> WindowFromPoint 命中桌宠自身，WS_EX_TRANSPARENT=false，isAlwaysOnTop=false（尽管 alwaysOnTop 设置为 true）。

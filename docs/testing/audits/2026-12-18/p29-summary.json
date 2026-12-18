@@ -1,0 +1,19 @@
+﻿{
+    "at":  "2026-12-18T20:09:52.2617057+08:00",
+    "source":  "p29-e2e.json",
+    "checks":  {
+                   "sound page has voice-pack card, auth checkbox, no stale hint":  true,
+                   "UI gate blocks import without authorization checkbox":  true,
+                   "cloned pack rejected by backend":  true,
+                   "missing authorization rejected":  true,
+                   "rejected packs never reach disk":  true,
+                   "valid own recording imported and active":  true,
+                   "imported pack visible in UI and privacy inventory":  true,
+                   "switch to builtin logs + plays builtin":  true,
+                   "reselect user pack is applied":  true,
+                   "removing active pack falls back and deletes dir":  true,
+                   "privacyClear voice-packs removes pack and resets setting":  true
+               },
+    "passed":  11,
+    "total":  11
+}

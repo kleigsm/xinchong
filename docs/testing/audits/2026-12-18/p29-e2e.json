@@ -1,0 +1,217 @@
+{
+  "soundInitial": {
+    "hasVoicePacksTitle": true,
+    "hasAuthLabel": true,
+    "hasImportBtn": true,
+    "hasAuthCheck": true,
+    "hasStaleHint": false,
+    "cardTitles": [
+      "♪音量",
+      "🗣台词发声",
+      "🎙台词声音包",
+      "◇音效主题",
+      "＋自定义音效包",
+      "☾安静模式"
+    ],
+    "bodySnippet": [
+      "🎙台词声音包 当前音色 内置三套音色（害羞 / 开朗 / 傲娇） 使用中 还没有导入过声音包 声音包 = 一个文件夹：voice-pack.json（含 id / 名称 / 音色 / 授权声明）+ 音频文件（ogg / wav / mp3）。 只允许导入你本人的录音，并勾选下方授权确认；不允许克隆家人、朋友、偶像等真人声音。 声音包只覆盖它包含的台词，没录到的台词仍用内置音色。 导入声音包 选择包含 voice-pack.json 的文件夹；导入后自动启用 选择文件夹… 授权确认（导入前必勾） 我确认：这是我本人的录音，拥有该声音的使用权；没有克隆他人声音"
+    ]
+  },
+  "uiGate": {
+    "result": "请先勾选授权确认：只允许导入你本人的录音，并确认拥有该声音的使用权。",
+    "checkboxChecked": false
+  },
+  "dirsBefore": [],
+  "rejectCloned": {
+    "ok": false,
+    "error": "authorization.type 只能是 self-recorded：只允许导入你本人的录音，不允许克隆他人声音"
+  },
+  "rejectNoAuth": {
+    "ok": false,
+    "error": "voice-pack.json 缺少 authorization（授权声明）"
+  },
+  "dirsAfterReject": [],
+  "importValid": {
+    "ok": true,
+    "id": "audit-own-voice",
+    "packs": [
+      {
+        "id": "audit-own-voice",
+        "name": "审计测试声音",
+        "voice": "本人录音·测试",
+        "license": "self-recorded（仅限本机使用）",
+        "authorizationHolder": "林予炫",
+        "bytes": 6810,
+        "lines": 1
+      }
+    ]
+  },
+  "settingsAfterImport": {
+    "muted": false,
+    "dnd": false,
+    "autoStart": false,
+    "personality": "shy",
+    "activePetId": null,
+    "volume": 0.6,
+    "soundTheme": "personality",
+    "idleToSleepMs": 30000,
+    "gestureWave": true,
+    "gesturePat": true,
+    "gestureAngry": true,
+    "doubleClickAction": "pat",
+    "patHand": "cartoon",
+    "hasSeenGuide": true,
+    "lastActiveDate": "",
+    "petOpacity": 1,
+    "animationSpeed": 1,
+    "alwaysOnTop": true,
+    "displayMode": "floating",
+    "glowEnabled": true,
+    "glowFollow": true,
+    "glowColor": "#F06C8A",
+    "glowIntensity": 0.55,
+    "proactiveTalk": false,
+    "sceneCooldownMin": 5,
+    "privacyLogs": true,
+    "presenceGaze": true,
+    "presenceBlink": true,
+    "presenceLanding": true,
+    "presenceShadow": true,
+    "presencePanelMotion": true,
+    "highContrast": false,
+    "theme": "system",
+    "voiceEnabled": true,
+    "voiceVolume": 1,
+    "voicePack": "audit-own-voice"
+  },
+  "installedFiles": [
+    "recording.ogg",
+    "voice-pack.json"
+  ],
+  "importLogs": [
+    "2026-12-18T12:05:38.541Z [log] [voice-pack] 已导入 audit-own-voice（1 条，6.7 KB）",
+    "2026-12-18T12:05:38.547Z [log] [renderer] [voice] 使用声音包 audit-own-voice（1 条）"
+  ],
+  "soundImported": {
+    "cardText": "🎙台词声音包 当前音色 正在使用声音包：审计测试声音 切回内置音色 审计测试声音当前 本人录音·测试 · 1 条台词 · 6.7 KB · self-recorded（仅限本机使用） · 授权人：林予炫 使用中 删除 声音包 = 一个文件夹：voice-pack.json（含 id / 名称 / 音色 / 授权声明）+ 音频文件（ogg / wav / mp3）。 只允许导入你本人的录音，并勾选下方授权确认；不允许克隆家人、朋友、偶像等真人声音。 声音包只覆盖它包含的台词，没录到的台词仍用内置音色。 导入声音包 选择包含 voice-pack.json 的文件夹；导入后自动启用 选择文件夹… 授权确认（导入前必勾） 我确认：这是我本人的录音，拥有该声音的使用权；没有克隆他人声音",
+    "useButtons": [
+      {
+        "id": "",
+        "text": "切回内置音色",
+        "disabled": false
+      },
+      {
+        "id": "audit-own-voice",
+        "text": "使用中",
+        "disabled": true
+      }
+    ],
+    "removeButtons": [
+      {
+        "id": "audit-own-voice",
+        "name": "审计测试声音",
+        "text": "删除"
+      }
+    ]
+  },
+  "soundImportedShot": "D:\\xinchongup\\.t\\audit\\evidence\\p29-02-sound-imported.png",
+  "privacyReportAfterImport": {
+    "id": "voice-packs",
+    "label": "我导入的声音包",
+    "what": "你自己的台词录音和 voice-pack.json 授权声明，只在本机使用；不做声音克隆",
+    "path": "voice-packs",
+    "exists": true,
+    "bytes": 7449,
+    "files": 2,
+    "clearable": true
+  },
+  "petFirst": {
+    "bubble": {
+      "text": "（揉了揉眼睛）",
+      "visible": true
+    },
+    "logs": [
+      "2026-12-18T12:05:43.058Z [log] [renderer] [state] t=9643ms idle → click",
+      "2026-12-18T12:05:43.214Z [log] [renderer] [voice] 播放 shy/51286b25（（揉了揉眼睛））",
+      "2026-12-18T12:05:43.870Z [log] [renderer] [state] t=10456ms click → idle"
+    ]
+  },
+  "petSecond": {
+    "bubble": {
+      "text": "（脸红）",
+      "visible": true
+    },
+    "logs": [
+      "2026-12-18T12:05:45.479Z [log] [renderer] [state] t=12065ms idle → click",
+      "2026-12-18T12:05:45.498Z [log] [renderer] [voice] 播放 shy/dbd30d16（（脸红））",
+      "2026-12-18T12:05:46.284Z [log] [renderer] [state] t=12870ms click → idle"
+    ]
+  },
+  "settingsAfterUseBuiltin": null,
+  "builtinSwitchLogs": [
+    "2026-12-18T12:05:46.399Z [log] [renderer] [voice] 使用内置音色"
+  ],
+  "petAfterBuiltin": [
+    "2026-12-18T12:05:48.756Z [log] [renderer] [voice] 播放 shy/19023705（……诶？）"
+  ],
+  "settingsAfterReselect": "audit-own-voice",
+  "reselectLogs": [
+    "2026-12-18T12:05:49.537Z [log] [renderer] [voice] 使用声音包 audit-own-voice（1 条）"
+  ],
+  "removeActive": [],
+  "settingsAfterRemove": null,
+  "dirAfterRemove": false,
+  "reimport": {
+    "ok": true,
+    "id": "audit-own-voice",
+    "packs": [
+      {
+        "id": "audit-own-voice",
+        "name": "审计测试声音",
+        "voice": "本人录音·测试",
+        "license": "self-recorded（仅限本机使用）",
+        "authorizationHolder": "林予炫",
+        "bytes": 6810,
+        "lines": 1
+      }
+    ]
+  },
+  "settingsBeforePrivacyClear": "audit-own-voice",
+  "privacyClearVoicePacks": {
+    "result": {
+      "ok": true,
+      "cleared": [
+        "voice-packs"
+      ],
+      "leftoverBytes": 13731
+    },
+    "item": {
+      "id": "voice-packs",
+      "label": "我导入的声音包",
+      "what": "你自己的台词录音和 voice-pack.json 授权声明，只在本机使用；不做声音克隆",
+      "path": "voice-packs",
+      "exists": false,
+      "bytes": 0,
+      "files": 0,
+      "clearable": true
+    }
+  },
+  "settingsAfterPrivacyClear": null,
+  "dirAfterPrivacyClear": false,
+  "petFinalLogs": [
+    "2026-12-18T12:05:33.568Z [log] [renderer] [voice] 使用内置音色",
+    "2026-12-18T12:05:38.541Z [log] [voice-pack] 已导入 audit-own-voice（1 条，6.7 KB）",
+    "2026-12-18T12:05:38.547Z [log] [renderer] [voice] 使用声音包 audit-own-voice（1 条）",
+    "2026-12-18T12:05:43.214Z [log] [renderer] [voice] 播放 shy/51286b25（（揉了揉眼睛））",
+    "2026-12-18T12:05:45.498Z [log] [renderer] [voice] 播放 shy/dbd30d16（（脸红））",
+    "2026-12-18T12:05:46.399Z [log] [renderer] [voice] 使用内置音色",
+    "2026-12-18T12:05:48.756Z [log] [renderer] [voice] 播放 shy/19023705（……诶？）",
+    "2026-12-18T12:05:49.537Z [log] [renderer] [voice] 使用声音包 audit-own-voice（1 条）",
+    "2026-12-18T12:05:50.762Z [log] [voice-pack] 已删除 audit-own-voice",
+    "2026-12-18T12:05:50.764Z [log] [voice-pack] 当前声音包被删除，已切回内置音色",
+    "2026-12-18T12:05:50.766Z [log] [renderer] [voice] 使用内置音色",
+    "2026-12-18T12:05:51.285Z [log] [voice-pack] 已导入 audit-own-voice（1 条，6.7 KB）",
+    "2026-12-18T12:05:51.289Z [log] [renderer] [voice] 使用声音包 audit-own-voice（1 条）",
+    "2026-12-18T12:05:51.801Z [log] [renderer] [voice] 使用内置音色"
+  ]
+}
