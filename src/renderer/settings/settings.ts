@@ -1677,7 +1677,7 @@ function pageAbout(): string {
       <div class="kv">
         <span class="k">版本</span><span>v${esc(systemInfo?.version ?? "—")}</span>
         <span class="k">Electron</span><span>${esc(systemInfo?.electron ?? "—")}</span>
-        <span class="k">角色美术</span><span>胡汇兴</span>
+        <span class="k">项目人员</span><span>高晟铭、林予炫、胡汇兴、朱哲弘</span>
         <span class="k">项目性质</span><span>集美大学《人机交互与设计心理学》课程项目</span>
       </div>
     </div>
