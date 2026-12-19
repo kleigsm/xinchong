@@ -1,6 +1,6 @@
 import { BrowserWindow } from "electron";
 import { join } from "node:path";
-import { setSettingsWindowVisible } from "./window";
+import { setSettingsWindowForeground } from "./window";
 import { resetAiSpriteTask } from "./ai-sprite";
 import { attachSettingsWindowLayer } from "./settings-window-layer";
 
@@ -54,7 +54,7 @@ export function openSettingsWindow(): BrowserWindow {
   // BUG-030：控制中心显示时把桌宠从置顶层放下来，隐藏后再按显示模式恢复。
   // BUG-035：最小化不会触发 hide；show / restore / minimize / hide 的统一联动见
   // settings-window-layer.ts。hide 时仍清理 AI 雪碧图临时任务与原图。
-  attachSettingsWindowLayer(win, setSettingsWindowVisible, resetAiSpriteTask);
+  attachSettingsWindowLayer(win, setSettingsWindowForeground, resetAiSpriteTask);
   win.webContents.on("did-fail-load", (_e, code, desc, url) => {
     console.error(`[settings] 页面加载失败 ${code} ${desc} ${url}`);
   });
@@ -118,5 +118,5 @@ export function destroySettingsWindow(): void {  if (settingsWindow && !settings
     settingsWindow.destroy();
   }
   settingsWindow = null;
-  setSettingsWindowVisible(false);
+  setSettingsWindowForeground(false);
 }

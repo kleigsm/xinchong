@@ -24,7 +24,12 @@ import { registerInteractiveRegionIpc } from "./interactive-regions";
 import { startPerfSampling } from "./perf";
 import { captureVisualBaselines } from "./shot-capture";
 import { createTray, destroyTray, notifySettings } from "./tray";
-import { createMainWindow, rearmInputAfterShow, startSizeGuard } from "./window";
+import {
+  createMainWindow,
+  rearmInputAfterShow,
+  startSizeGuard,
+  startTopmostGuard,
+} from "./window";
 
 /**
  * BUG-008：中文（非 ASCII）路径下 Electron 会**静默崩溃**（D-404），
@@ -60,6 +65,7 @@ let stopHitTesting: (() => void) | null = null;
 let stopWatchingDisplays: (() => void) | null = null;
 let stopPerfSampling: (() => void) | null = null;
 let stopSizeGuard: (() => void) | null = null;
+let stopTopmostGuard: (() => void) | null = null;
 
 app.whenReady().then(() => {
   // 设置读出来之后再决定要不要写日志文件（隐私页可关）。
@@ -101,6 +107,7 @@ app.whenReady().then(() => {
   stopWatchingDisplays = watchDisplays(win);
   stopPerfSampling = startPerfSampling(win);
   stopSizeGuard = startSizeGuard(win, isDragging);
+  stopTopmostGuard = startTopmostGuard(win);
 
   console.log(`[app] displays: ${describeDisplays()}`);
 
@@ -203,6 +210,8 @@ function cleanupForExit(): void {
   stopPerfSampling = null;
   stopSizeGuard?.();
   stopSizeGuard = null;
+  stopTopmostGuard?.();
+  stopTopmostGuard = null;
   destroyTray();
   destroySettingsWindow();
   destroyQuickPanel();

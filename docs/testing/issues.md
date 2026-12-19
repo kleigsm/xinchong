@@ -1,4 +1,4 @@
-# 问题池
+﻿# 问题池
 
 > 测试期间发现的所有问题都记在这里。**不要直接改代码，先记一条。**
 
@@ -477,6 +477,19 @@
 - **根因**：Windows/Chromium 透明窗口在运行中可能再次丢失 `pointerdown/mousedown`（右键 `contextmenu` 不走这条路径，所以正常），而命中检测只在 `inside` 变化时才重新设置穿透；光标停在或重新回到桌宠上后，此前仅由窗口状态变化（`applyDisplayMode` / 托盘 show / 聊天输入条打开）调用的 rearm 都没有再发生。不是遮挡、置顶、`WS_EX_TRANSPARENT`、命中坐标或拖拽标志卡死（命中检测仍在出日志）。
 - **修复**：`startHitTesting` 增加 `rearmInput` 回调（`index.ts` 传 `() => rearmInputAfterShow(win)`）：光标每次进入命中区并重新 `setIgnoreMouseEvents(false)` 后立即 rearm；光标停留期间每 2 秒心跳 rearm（`hit-test-rearm.ts` 纯函数，光标不在区内/隐藏/拖拽中不触发）。同时修掉 rearm 自身的尺寸漂移：恢复尺寸改用 show 后捕获的 `baselineSize`，避免 125% 缩放下反复 rearm 把窗口越胀越大。新增 `hit-test-rearm.test.ts` 3 条。
 - **验证**：`pnpm typecheck` ✅；`pnpm test` **27 files / 226 passed**；`pnpm build` 与打包 ✅；真机鼠标注入（125%，Win32 `GetWindowRect`）：光标进入日志 `hit on → input rearmed`，停 6.5 秒期间心跳 rearm 多次、窗口尺寸始终 **402×429 物理像素**且无 `尺寸异常`；随后左键点击（`idle → click`）与按住拖动（`idle → drag → idle`，窗口随光标移动）都成功。详见 `docs/log/2026-12-19-bug-038-pointerdown-lost-while-hover.md`。
+
+### BUG-039 控制中心退到后台后，桌宠一直不置顶（始终置顶失效）
+
+- **发现**：2026-12-20 / 用户实测（设置了始终置顶，但有时桌宠突然掉到别的窗口下面）
+- **环境**：Windows 11 / 125% 缩放 / v0.1.3（`be12495` + 本修复）
+- **现象**：设置 `alwaysOnTop=true`、`displayMode=floating`；打开过控制中心后，Alt+Tab 到别的程序（前台为 `芯宠 — DeepSeek Harness`），控制中心仍可见但在后台，此时桌宠 `WS_EX_TOPMOST=False` 被普通窗口盖住，且日志只在 16:02:30 有 `displayMode=floating onTop=false`，此后没有恢复。
+- **复现**：右键桌宠 → 打开控制中心（有焦点）→ 桌宠让位；Alt+Tab 到任意普通窗口，控制中心仍后台开着 → 桌宠仍不置顶。
+- **期望**：控制中心正在前台使用时桌宠可以让位以免遮挡（BUG-030）；控制中心失焦/最小化/隐藏后必须恢复始终置顶。
+- **严重度**：P1（用户明确开启「始终置顶」后仍会被普通窗口盖住）
+- **状态**：✅ 已修（2026-12-20；修复人：高晟铭）
+- **根因**：BUG-030 的 `settings-window-layer` 用 `visible && !minimized` 判断让位，只要控制中心窗口没关，哪怕已经不在前台，桌宠的 `settingsCoversPet` 仍为 true，`applyDisplayMode` 一直算 `onTop=false`。另外原代码没有校对实际 `WS_EX_TOPMOST` 的看门狗，Windows 若在切换/全屏等情况下移除置顶也不会自愈。
+- **修复**：`settings-window-layer.ts` 增加 `focus` / `blur` 与 `isFocused()`：只有 `visible && !minimized && isFocused` 才让位；`blur` 立即释放。`settingsCoversPet → settingsInForeground`、`setSettingsWindowVisible → setSettingsWindowForeground`。`window.ts` 新增 `startTopmostGuard(win)`：每秒用 `win.isAlwaysOnTop()` 对照期望值（同一套规则），不一致才 `setAlwaysOnTop` 并（期望 true 时）`moveTop()`，日志 `[window] topmost drift: expected=… actual=…; reassert`。`settings-window-layer.test.ts` 增加 2 条，共 228 条测试。
+- **验证**：`pnpm typecheck` ✅；`pnpm test` **27 files / 228 passed**；`pnpm build` 与打包 ✅。真机（Alt+Tab + Win32 `GetWindowLongPtr`）：控制中心前台时桌宠 `top=False`（BUG-030 保留）；Alt+Tab 到 DSH 后控制中心仍在后台但桌宠 `top=True`；再回控制中心又 `top=False`；外部 `SetWindowPos(HWND_NOTOPMOST)` 清掉置顶后 1.7 秒被看门狗恢复为 `top=True`（日志 `topmost drift: expected=true actual=false; reassert`）；最小化控制中心恢复 `top=True`，还原聚焦又 `top=False`。详见 `docs/log/2026-12-20-bug-039-topmost-drops-when-settings-background.md`。
 
 ---
 
