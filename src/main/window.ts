@@ -14,23 +14,26 @@ import {
 
 let mainWindow: BrowserWindow | null = null;
 
-/** BUG-030：控制中心显示期间，桌宠暂时不参与置顶，避免压住设置内容 */
-let settingsCoversPet = false;
+/**
+ * BUG-030 / BUG-039：控制中心是当前前台窗口时，桌宠暂时不参与置顶，
+ * 避免压住正在用的设置内容；控制中心被最小化、隐藏或退到后台后立刻恢复。
+ */
+let settingsInForeground = false;
 
 function getMainWindow(): BrowserWindow | null {
   return mainWindow && !mainWindow.isDestroyed() ? mainWindow : null;
 }
 
 /**
- * 控制中心显示 / 隐藏时调用（BUG-030）。
+ * 控制中心进入 / 退为前台时调用（BUG-030 / BUG-039）。
  *
  * 只在「全局悬浮」且「始终置顶」原本开启时，临时把桌宠从置顶层放下来；
- * 控制中心隐藏后恢复原有显示模式。若设置页里改显示模式，applyDisplayMode 也会尊重这个状态，
+ * 控制中心失焦、隐藏或最小化后恢复原有显示模式。若设置页里改显示模式，applyDisplayMode 也会尊重这个状态，
  * 避免改设置时又把桌宠顶回控制中心上面。
  */
-export function setSettingsWindowVisible(visible: boolean): void {
-  if (settingsCoversPet === visible) return;
-  settingsCoversPet = visible;
+export function setSettingsWindowForeground(foreground: boolean): void {
+  if (settingsInForeground === foreground) return;
+  settingsInForeground = foreground;
   const win = getMainWindow();
   if (win) applyDisplayMode(win);
 }
@@ -125,7 +128,7 @@ export function applyDisplayMode(win: BrowserWindow): void {
 
   const settings = getSettings();
   const mode = normalizeDisplayMode(settings.displayMode);
-  const onTop = !settingsCoversPet && shouldAlwaysOnTop(mode, settings.alwaysOnTop);
+  const onTop = !settingsInForeground && shouldAlwaysOnTop(mode, settings.alwaysOnTop);
 
   win.setAlwaysOnTop(onTop, "screen-saver");
 
@@ -332,5 +335,32 @@ export function startSizeGuard(win: BrowserWindow, isDragging: () => boolean): (
     normalizeWindowSize(win);
   }, 2000);
 
+  return () => clearInterval(timer);
+}
+
+/** 置顶状态看门狗周期：只读一个布尔值；真正发生漂移才重新应用 */
+const TOPMOST_GUARD_INTERVAL_MS = 1000;
+
+/**
+ * BUG-039：实际置顶状态可能在没有经过 applyDisplayMode 的情况下丢失
+ * （Windows 切屏、全屏程序、Explorer 重启等）。每秒对照一次“应不应该置顶”和
+ * `win.isAlwaysOnTop()` 的实际返回值；以 Electron 的值为准（实测外部清掉
+ * WS_EX_TOPMOST 后它返回 false），只有真的不一致才调用 setAlwaysOnTop 恢复。
+ *
+ * 期望值必须沿用 applyDisplayMode 的规则：只有「全局悬浮 + 设置里始终置顶 +
+ * 控制中心不是当前前台窗口」才应该置顶。控制中心正在用时不要被看门狗顶回去。
+ */
+export function startTopmostGuard(win: BrowserWindow): () => void {
+  const timer = setInterval(() => {
+    if (win.isDestroyed() || !win.isVisible()) return;
+    const settings = getSettings();
+    const mode = normalizeDisplayMode(settings.displayMode);
+    const expected = !settingsInForeground && shouldAlwaysOnTop(mode, settings.alwaysOnTop);
+    const actual = win.isAlwaysOnTop();
+    if (actual === expected) return;
+    console.warn(`[window] topmost drift: expected=${expected} actual=${actual}; reassert`);
+    win.setAlwaysOnTop(expected, "screen-saver");
+    if (expected) win.moveTop();
+  }, TOPMOST_GUARD_INTERVAL_MS);
   return () => clearInterval(timer);
 }

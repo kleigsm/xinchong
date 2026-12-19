@@ -1,6 +1,6 @@
 # 当前状态
 
-**最后更新：2026-12-19（修复 BUG-038：运行中左键点击/拖动再次失灵，命中检测输入心跳 + rearm 尺寸钉回基线）**
+**最后更新：2026-12-20（修复 BUG-039：控制中心退到后台后桌宠不恢复置顶；焦点让位 + 实际置顶看门狗）**
 
 > 全项目唯一的进度快照。历史细节在 `docs/log/`，决策在 `docs/DECISIONS.md`。
 >
@@ -335,3 +335,12 @@
 | **根因** | 与 BUG-034/036 同类：Windows/Chromium 透明窗运行中丢失 pointerdown/mousedown（右键 contextmenu 不受影响）。命中检测只在 `inside` 变化时重设穿透，光标停在/回到桌宠上后，此前只在窗口状态变化时调用的 rearm 没再发生；不是遮挡、置顶、穿透样式或拖拽卡死 |
 | **修复** | `startHitTesting` 增加 `rearmInput` 回调：每次 `inside=true` 重新 `setIgnoreMouseEvents(false)` 后立即 rearm；光标停留每 2 秒心跳 rearm（`hit-test-rearm.ts`；拖拽/隐藏/光标不在区内不触发）。同时把 rearm 的恢复尺寸改用 `baselineSize`，修掉 125% 缩放下反复 rearm 让窗口越胀越大的次生问题；新增 3 条单测 |
 | **验证** | `pnpm typecheck` ✅；`pnpm test` **27 files / 226 passed**；`pnpm build` 与打包 ✅；真机鼠标注入（125%）：光标进入 → `input rearmed`，停 6.5 秒心跳多次且窗口始终 **402×429 物理像素**、无 `尺寸异常`；随后左键点击 `idle → click`、拖动 `idle → drag → idle` 成功。日志：[`log/2026-12-19-bug-038-pointerdown-lost-while-hover.md`](log/2026-12-19-bug-038-pointerdown-lost-while-hover.md) |
+
+## 十七、2026-12-20 BUG-039 控制中心退到后台后，桌宠一直不置顶
+
+| 事项 | 状态 |
+|---|---|
+| **问题** | 设置 `alwaysOnTop=true`、`displayMode=floating`；打开控制中心后再 Alt+Tab 到别的程序（前台 DSH），控制中心仍在后台可见，此时桌宠 `WS_EX_TOPMOST=False`，被普通窗口盖住，日志只有 `onTop=false` 不恢复 |
+| **根因** | BUG-030 的 `settings-window-layer` 用 `visible && !minimized` 判断让位：控制中心只要还开着（哪怕不在前台），桌宠就一直非置顶。另无校对实际置顶状态的看门狗，Windows 真把 `WS_EX_TOPMOST` 去掉时也不会恢复 |
+| **修复** | `settings-window-layer.ts` 加 `focus` / `blur` / `isFocused()`：只有 `visible && !minimized && isFocused` 才让位，`blur` 立即释放；`settingsCoversPet` 改名 `settingsInForeground`、`setSettingsWindowVisible` 改名 `setSettingsWindowForeground`。`window.ts` 新增 `startTopmostGuard(win)`：每秒用 `win.isAlwaysOnTop()` 对照同一套期望值，不一致才 reassert 并 log `topmost drift` |
+| **验证** | `pnpm typecheck` ✅；`pnpm test` **27 files / 228 passed**（新增 2 条 focus/blur 测试）；`pnpm build` 与打包 ✅；真机 Alt+Tab：控制中心前台 → 桌宠 `top=False`；离开到 DSH → 桌宠 `top=True`（控制中心仍在后台可见）；回来 → `top=False`。外部 `SetWindowPos(HWND_NOTOPMOST)` 清掉后 1.7 秒恢复 `top=True`，日志 `topmost drift: expected=true actual=false; reassert`；控制中心最小化/还原仍正常。日志：[`log/2026-12-20-bug-039-topmost-drops-when-settings-background.md`](log/2026-12-20-bug-039-topmost-drops-when-settings-background.md) |

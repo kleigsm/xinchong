@@ -2,11 +2,12 @@ import { EventEmitter } from "node:events";
 import { describe, expect, it } from "vitest";
 import { attachSettingsWindowLayer, type SettingsLayerWindow } from "./settings-window-layer";
 
-type LayerEvent = "show" | "restore" | "minimize" | "hide";
+type LayerEvent = "show" | "restore" | "focus" | "blur" | "minimize" | "hide";
 
 class FakeSettingsWindow implements SettingsLayerWindow {
   visible = true;
   minimized = false;
+  focused = true;
   private readonly emitter = new EventEmitter();
 
   isVisible(): boolean {
@@ -15,6 +16,10 @@ class FakeSettingsWindow implements SettingsLayerWindow {
 
   isMinimized(): boolean {
     return this.minimized;
+  }
+
+  isFocused(): boolean {
+    return this.focused;
   }
 
   on(event: LayerEvent, listener: () => void): this {
@@ -49,6 +54,7 @@ describe("BUG-035 控制中心最小化后的置顶联动", () => {
     expect(states.at(-1)).toBe(true);
 
     win.minimized = true;
+    win.focused = false;
     win.emit("minimize");
     expect(states.at(-1)).toBe(false);
 
@@ -57,6 +63,7 @@ describe("BUG-035 控制中心最小化后的置顶联动", () => {
     expect(states.at(-1)).toBe(false);
 
     win.minimized = false;
+    win.focused = true;
     win.emit("restore");
     expect(states.at(-1)).toBe(true);
   });
@@ -70,5 +77,28 @@ describe("BUG-035 控制中心最小化后的置顶联动", () => {
 
     expect(states.at(-1)).toBe(false);
     expect(getHideCleanups()).toBe(1);
+  });
+});
+
+describe("BUG-039 控制中心失焦后恢复桌宠置顶", () => {
+  it("控制中心可见但退到后台（blur）就恢复置顶；重新聚焦再让出", () => {
+    const { win, states } = setup();
+    win.emit("show");
+    expect(states.at(-1)).toBe(true);
+
+    win.focused = false;
+    win.emit("blur");
+    expect(states.at(-1)).toBe(false);
+
+    win.focused = true;
+    win.emit("focus");
+    expect(states.at(-1)).toBe(true);
+  });
+
+  it("show 时如果还没拿到焦点，不把桌宠放下去", () => {
+    const { win, states } = setup();
+    win.focused = false;
+    win.emit("show");
+    expect(states.at(-1)).toBe(false);
   });
 });
