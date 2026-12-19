@@ -1,6 +1,6 @@
 # 当前状态
 
-**最后更新：2026-12-19（修复 BUG-037：快捷面板跟随桌宠拖动时越拖越大）**
+**最后更新：2026-12-19（修复 BUG-038：运行中左键点击/拖动再次失灵，命中检测输入心跳 + rearm 尺寸钉回基线）**
 
 > 全项目唯一的进度快照。历史细节在 `docs/log/`，决策在 `docs/DECISIONS.md`。
 >
@@ -326,3 +326,12 @@
 | **根因** | `quick-panel.ts` 的桌宠 `move` 监听每帧调用 `panel.setPosition()`，`openQuickPanel()` 也用 `win.setPosition()`；在 Electron 45 + Windows 11 125% 缩放下，对这个 320×420 透明无边框窗反复 `setPosition()` 会让实际宽高每次约 +1 DIP。Win32 `SetWindowPos(..., SWP_NOSIZE)` 对照：只位移不增长 |
 | **修复** | 新增 `quick-panel-geometry.ts`：`quickPanelBoundsAt` / `quickPanelBoundsFollowing` 固定返回 320×420（保留位置跟随与 workArea 夹取）；`quick-panel.ts` 的打开和跟随都改用 `setBounds()` 显式带宽高，移除 `setPosition()`；新增 4 条回归单测 |
 | **验证** | `pnpm typecheck` ✅；`pnpm test` **26 files / 223 passed**；`pnpm build` ✅；真机鼠标注入（125%，Win32 `GetWindowRect`）：打开后 400×525，拖桌宠位移 −100,−70 后面板 400×525 且位移一致；连续右键 5 次仍 400×525；再拖两次仍 400×525；相对桌宠窗口偏移恒定 (−310,+65) ±1px。日志：[`log/2026-12-19-bug-037-quick-panel-grow.md`](log/2026-12-19-bug-037-quick-panel-grow.md) |
+
+## 十六、2026-12-19 BUG-038 运行中左键点击/拖动再次失灵（右键正常）
+
+| 事项 | 状态 |
+|---|---|
+| **问题** | 桌宠在屏幕上可见，右键仍能弹出快捷面板，但真实左键点击/拖动都没有 `[drag] start` / `[state]`。现场：`WindowFromPoint` 命中芯宠、`WS_EX_TRANSPARENT=False`、`WS_EX_TOPMOST=True`，日志最后 `[hit] cursor on pet → ignore=false`；随后右键仍能 `[quick-panel] open` |
+| **根因** | 与 BUG-034/036 同类：Windows/Chromium 透明窗运行中丢失 pointerdown/mousedown（右键 contextmenu 不受影响）。命中检测只在 `inside` 变化时重设穿透，光标停在/回到桌宠上后，此前只在窗口状态变化时调用的 rearm 没再发生；不是遮挡、置顶、穿透样式或拖拽卡死 |
+| **修复** | `startHitTesting` 增加 `rearmInput` 回调：每次 `inside=true` 重新 `setIgnoreMouseEvents(false)` 后立即 rearm；光标停留每 2 秒心跳 rearm（`hit-test-rearm.ts`；拖拽/隐藏/光标不在区内不触发）。同时把 rearm 的恢复尺寸改用 `baselineSize`，修掉 125% 缩放下反复 rearm 让窗口越胀越大的次生问题；新增 3 条单测 |
+| **验证** | `pnpm typecheck` ✅；`pnpm test` **27 files / 226 passed**；`pnpm build` 与打包 ✅；真机鼠标注入（125%）：光标进入 → `input rearmed`，停 6.5 秒心跳多次且窗口始终 **402×429 物理像素**、无 `尺寸异常`；随后左键点击 `idle → click`、拖动 `idle → drag → idle` 成功。日志：[`log/2026-12-19-bug-038-pointerdown-lost-while-hover.md`](log/2026-12-19-bug-038-pointerdown-lost-while-hover.md) |

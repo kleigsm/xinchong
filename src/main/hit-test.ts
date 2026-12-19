@@ -5,6 +5,7 @@ import { isPointInAnyRegion } from "../shared/interactive-regions";
 import { MAX_HIT_PAUSE_MS } from "./ipc";
 import { getInteractiveRegions } from "./interactive-regions";
 import { getHitTestEpoch } from "./hit-test-state";
+import { shouldRearmHitTestInput } from "./hit-test-rearm";
 
 /**
  * 光标命中检测：定时查询光标位置，判断是否落在「当前交互区域」里，
@@ -33,6 +34,11 @@ export function startHitTesting(
   isDragging: () => boolean,
   /** P1-9：只有「全局悬浮」模式才需要逐帧切换穿透；仅窗口内模式整窗可点 */
   isClickThroughEnabled: () => boolean = () => true,
+  /**
+   * BUG-038：透明窗运行时可能丢掉 pointerdown/mousedown（右键仍正常）。
+   * 光标在桌宠上时由命中检测调用它 rearm：进入时立即一次 + 心跳一次。
+   */
+  rearmInput?: () => void,
 ): () => void {
   let lastInside: boolean | null = null;
   let dragPausedAt = 0;
@@ -43,6 +49,8 @@ export function startHitTesting(
   let seenEpoch = getHitTestEpoch();
   /** 仅窗口内模式：穿透已经关过一次，不用每帧重复设 */
   let clickThroughOff = false;
+  /** 上一次 rearm 的时间戳（0 = 本次进入后还没做过） */
+  let lastRearmAt = 0;
 
   const timer = setInterval(() => {
     if (win.isDestroyed()) return;
@@ -94,12 +102,37 @@ export function startHitTesting(
     }
 
     const epoch = getHitTestEpoch();
-    if (inside === lastInside && epoch === seenEpoch) return;
+    if (inside === lastInside && epoch === seenEpoch) {
+      // BUG-038：inside 没变不代表输入路径还健康——右键能弹出面板、左键
+      // pointerdown 却不送达的现场里，命中检测也一直认为 inside=true。
+      // 光标停留期间按心跳重新 rearm，不依赖用户先把光标移出再移入。
+      if (
+        rearmInput &&
+        shouldRearmHitTestInput({
+          visible: true,
+          inside,
+          dragging: isDragging(),
+          now,
+          lastRearmAt,
+        })
+      ) {
+        rearmInput();
+        lastRearmAt = now;
+      }
+      return;
+    }
     lastInside = inside;
     seenEpoch = epoch;
 
     win.setIgnoreMouseEvents(!inside, { forward: true });
     console.log(`[hit] cursor ${inside ? "on" : "off"} pet → ignore=${!inside}`);
+    if (inside && rearmInput) {
+      // BUG-038：光标每次进入命中区都重新激活一次输入路径；此前只有窗口
+      // 状态变化（applyDisplayMode / tray show）才 rearm，遗漏了运行中
+      // 偶发的 pointerdown 丢失。此时 lastInside 已经是 true，心跳会接着兜底。
+      rearmInput();
+      lastRearmAt = now;
+    }
   }, POLL_INTERVAL_MS);
 
   function debugLog(

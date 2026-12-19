@@ -24,7 +24,7 @@ import { registerInteractiveRegionIpc } from "./interactive-regions";
 import { startPerfSampling } from "./perf";
 import { captureVisualBaselines } from "./shot-capture";
 import { createTray, destroyTray, notifySettings } from "./tray";
-import { createMainWindow, startSizeGuard } from "./window";
+import { createMainWindow, rearmInputAfterShow, startSizeGuard } from "./window";
 
 /**
  * BUG-008：中文（非 ASCII）路径下 Electron 会**静默崩溃**（D-404），
@@ -95,6 +95,8 @@ app.whenReady().then(() => {
     isDragging,
     // P1-9：仅窗口内模式整窗可点，不需要逐帧切换穿透
     () => isClickThroughEnabled(normalizeDisplayMode(getSettings().displayMode)),
+    // BUG-038：光标在桌宠上时由命中检测重新激活输入路径（进入时 + 心跳）
+    () => rearmInputAfterShow(win),
   );
   stopWatchingDisplays = watchDisplays(win);
   stopPerfSampling = startPerfSampling(win);
