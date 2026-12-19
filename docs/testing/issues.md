@@ -465,6 +465,19 @@
 - **修复**：新增 `src/main/quick-panel-geometry.ts`：`quickPanelBoundsAt()` 与 `quickPanelBoundsFollowing()` 始终返回固定 320×420 的 bounds（位置跟随/夹取保留）；`quick-panel.ts` 改为打开和跟随时都用 `setBounds()` 并显式带固定宽高，移除两处 `setPosition()`。
 - **验证**：新增 `quick-panel-geometry.test.ts`（4 条：初始尺寸、跟随位移、200 次连续移动尺寸不增长、贴边夹取）；`pnpm typecheck` ✅；`pnpm test` **26 files / 223 passed**；`pnpm build` ✅。真实鼠标注入复测（Win32 `GetWindowRect`，125% 物理像素）：打开后（450,158,400×525），拖桌宠（760,93）→（660,23）后面板（350,88,400×525），位移与桌宠一致；再连续右键 5 次仍 400×525；第二、三次拖动仍 400×525；面板左上角相对桌宠窗口恒为 (−310,+65) ±1px。详见 `docs/log/2026-12-19-bug-037-quick-panel-grow.md`。
 
+### BUG-038 运行中左键点击/拖动再次失灵（右键仍正常）
+
+- **发现**：2026-12-19 / 用户实测（现场：右键能弹出快捷面板，左键点击和拖动都没反应）
+- **环境**：Windows 11 / 125% 缩放 / v0.1.3（`9c051b2` + 本修复）
+- **现象**：桌宠在屏幕上可见，右键正常；真实左键按下抬起 / 按住拖动都没有任何 `[drag] start` / `[state] idle → click`。现场探针：`WindowFromPoint` 命中「芯宠」窗口；`exStyle=0x08200008`，`WS_EX_TRANSPARENT=False`、`WS_EX_TOPMOST=True`；日志最后停在 `[hit] cursor on pet → ignore=false`，之后左键无日志；随后右键仍有 `[quick-panel] open`。与 BUG-034/036 同一类。
+- **复现**：当天已有大量拖拽、快捷面板反复开合、聊天输入条开关，最后一次正常点击在 15:20:49 UTC；15:21:30 回到桌宠上后左键完全没日志流。**未能用单一步骤稳定复现**（重启后消失），但失败态的各项测量齐全。修复因此做成自愈：不依赖某一步触发。
+- **期望**：只要光标在桌宠上，左键点击、按住拖动随时可用；不能再要求用户重启
+- **严重度**：P1（核心互动完全不可用，只能右键或重启）
+- **状态**：✅ 已修（2026-12-19；修复人：高晟铭）
+- **根因**：Windows/Chromium 透明窗口在运行中可能再次丢失 `pointerdown/mousedown`（右键 `contextmenu` 不走这条路径，所以正常），而命中检测只在 `inside` 变化时才重新设置穿透；光标停在或重新回到桌宠上后，此前仅由窗口状态变化（`applyDisplayMode` / 托盘 show / 聊天输入条打开）调用的 rearm 都没有再发生。不是遮挡、置顶、`WS_EX_TRANSPARENT`、命中坐标或拖拽标志卡死（命中检测仍在出日志）。
+- **修复**：`startHitTesting` 增加 `rearmInput` 回调（`index.ts` 传 `() => rearmInputAfterShow(win)`）：光标每次进入命中区并重新 `setIgnoreMouseEvents(false)` 后立即 rearm；光标停留期间每 2 秒心跳 rearm（`hit-test-rearm.ts` 纯函数，光标不在区内/隐藏/拖拽中不触发）。同时修掉 rearm 自身的尺寸漂移：恢复尺寸改用 show 后捕获的 `baselineSize`，避免 125% 缩放下反复 rearm 把窗口越胀越大。新增 `hit-test-rearm.test.ts` 3 条。
+- **验证**：`pnpm typecheck` ✅；`pnpm test` **27 files / 226 passed**；`pnpm build` 与打包 ✅；真机鼠标注入（125%，Win32 `GetWindowRect`）：光标进入日志 `hit on → input rearmed`，停 6.5 秒期间心跳 rearm 多次、窗口尺寸始终 **402×429 物理像素**且无 `尺寸异常`；随后左键点击（`idle → click`）与按住拖动（`idle → drag → idle`，窗口随光标移动）都成功。详见 `docs/log/2026-12-19-bug-038-pointerdown-lost-while-hover.md`。
+
 ---
 
 # 已修（归档）
