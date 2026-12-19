@@ -8,6 +8,12 @@ import { hideSettingsWindow, openSettingsWindow } from "./settings-window";
 import { openChatInput } from "./chat-input";
 import { PET_SIZE } from "../shared/constants";
 import { isDragging } from "./ipc";
+import {
+  QUICK_PANEL_HEIGHT as PANEL_HEIGHT,
+  QUICK_PANEL_WIDTH as PANEL_WIDTH,
+  quickPanelBoundsAt,
+  quickPanelBoundsFollowing,
+} from "./quick-panel-geometry";
 
 /**
  * 快捷面板（P1-12 第一版）。
@@ -20,8 +26,6 @@ import { isDragging } from "./ipc";
  * 多屏翻转、键盘全操作、异常回落原生菜单留到下一轮（见 docs/log）。
  */
 
-const PANEL_WIDTH = 320;
-const PANEL_HEIGHT = 420;
 const CURSOR_GAP = 8;
 
 interface Rect {
@@ -65,10 +69,11 @@ export function registerQuickPanel(petWindow: () => BrowserWindow | null): void 
       y: bounds.y + bounds.height / 2,
     });
     const area = display.workArea;
+    // 不能用 setPosition：Windows 非整数缩放下，对 320×420 的透明无边框窗反复
+    // setPosition 会让实际宽高每次增长约 1 DIP，面板越拖越大。用 setBounds
+    // 显式带上固定宽高，位置跟随的同时把尺寸钉回 320×420。
     const [px, py] = panel.getPosition();
-    const nextX = Math.min(Math.max(px + dx, area.x), area.x + area.width - PANEL_WIDTH);
-    const nextY = Math.min(Math.max(py + dy, area.y), area.y + area.height - PANEL_HEIGHT);
-    panel.setPosition(Math.round(nextX), Math.round(nextY));
+    panel.setBounds(quickPanelBoundsFollowing({ x: px, y: py }, dx, dy, area));
 
     // 拖完停稳后把焦点收回面板，否则 Esc / 点外部关闭会失效
     if (settleTimer) clearTimeout(settleTimer);
@@ -148,7 +153,8 @@ export function openQuickPanel(point: Point): void {
   rememberPetBounds();
   const win = ensurePanel();
   const bounds = computePosition(point);
-  win.setPosition(bounds.x, bounds.y);
+  // 同样走 setBounds：每次打开都把尺寸还原为固定值，避免上次跟随拖动留下的尺寸漂移。
+  win.setBounds(quickPanelBoundsAt(bounds.x, bounds.y));
 
   win.show();
   win.focus();

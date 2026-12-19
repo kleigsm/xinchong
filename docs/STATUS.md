@@ -1,6 +1,6 @@
 # 当前状态
 
-**最后更新：2026-12-19（修复 BUG-035/036：控制中心最小化后，置顶 + pointerdown 输入路径恢复）**
+**最后更新：2026-12-19（修复 BUG-037：快捷面板跟随桌宠拖动时越拖越大）**
 
 > 全项目唯一的进度快照。历史细节在 `docs/log/`，决策在 `docs/DECISIONS.md`。
 >
@@ -317,3 +317,12 @@
 | **根因** | Windows/Chromium 透明窗口在窗口状态变化后丢失按下事件路径（与 BUG-034 同一类）；同时 `applyDisplayMode()` 重写 `setIgnoreMouseEvents(true)` 后 `hit-test.ts` 的 `lastInside` 可能仍为 true，导致不再把 `ignore` 切回 false |
 | **修复** | `window.ts`：在 `applyDisplayMode()` 末尾（窗口可见时）统一 `rearmInputAfterShow(win)`，覆盖所有置顶/显示模式/控制中心可见性变化；新增 `hit-test-state.ts` 的 epoch，穿透被重写后强制下一 tick 重新应用 `inside`。新增 `hit-test-state.test.ts` |
 | **验证** | `pnpm typecheck` ✅；`pnpm test` **25 files / 219 passed**；`pnpm build` 与打包 ✅；不挂调试器的真实鼠标复测通过：最小化后 `displayMode onTop=true` + `input rearmed after show`，用户点击 / 连点 / 摸头 / 拖拽均恢复；14:20:56–14:28:43 UTC 日志 125 条状态切换、75 次 drag end、20 次 petpet start，多次显示/最小化后仍可用；命中时 `WindowFromPoint` 返回芯宠。日志：[`log/2026-12-19-bug-036-pointerdown-after-window-state.md`](log/2026-12-19-bug-036-pointerdown-after-window-state.md) |
+
+## 十五、2026-12-19 BUG-037 快捷面板跟随桌宠拖动越拖越大
+
+| 事项 | 状态 |
+|---|---|
+| **问题** | 右键桌宠打开快捷面板后，按住桌宠拖动，面板跟随时的窗口宽高会不断增长（125% 缩放下物理像素 400×527 → 432×558 → 465×585）；左上角仍在跟随，但窗口变大造成“位移错位” |
+| **根因** | `quick-panel.ts` 的桌宠 `move` 监听每帧调用 `panel.setPosition()`，`openQuickPanel()` 也用 `win.setPosition()`；在 Electron 45 + Windows 11 125% 缩放下，对这个 320×420 透明无边框窗反复 `setPosition()` 会让实际宽高每次约 +1 DIP。Win32 `SetWindowPos(..., SWP_NOSIZE)` 对照：只位移不增长 |
+| **修复** | 新增 `quick-panel-geometry.ts`：`quickPanelBoundsAt` / `quickPanelBoundsFollowing` 固定返回 320×420（保留位置跟随与 workArea 夹取）；`quick-panel.ts` 的打开和跟随都改用 `setBounds()` 显式带宽高，移除 `setPosition()`；新增 4 条回归单测 |
+| **验证** | `pnpm typecheck` ✅；`pnpm test` **26 files / 223 passed**；`pnpm build` ✅；真机鼠标注入（125%，Win32 `GetWindowRect`）：打开后 400×525，拖桌宠位移 −100,−70 后面板 400×525 且位移一致；连续右键 5 次仍 400×525；再拖两次仍 400×525；相对桌宠窗口偏移恒定 (−310,+65) ±1px。日志：[`log/2026-12-19-bug-037-quick-panel-grow.md`](log/2026-12-19-bug-037-quick-panel-grow.md) |
