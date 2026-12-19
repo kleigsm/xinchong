@@ -4,6 +4,7 @@ import { PET_SIZE, POLL_INTERVAL_MS } from "../shared/constants";
 import { isPointInAnyRegion } from "../shared/interactive-regions";
 import { MAX_HIT_PAUSE_MS } from "./ipc";
 import { getInteractiveRegions } from "./interactive-regions";
+import { getHitTestEpoch } from "./hit-test-state";
 
 /**
  * 光标命中检测：定时查询光标位置，判断是否落在「当前交互区域」里，
@@ -38,6 +39,8 @@ export function startHitTesting(
   /** 拖拽卡死时强制恢复检测后置位，直到这次拖拽真正结束才复位 */
   let dragStuck = false;
   let lastDebugAt = 0;
+  /** BUG-036：显示模式重写 setIgnoreMouseEvents 后要强制下一 tick 重新应用 inside */
+  let seenEpoch = getHitTestEpoch();
   /** 仅窗口内模式：穿透已经关过一次，不用每帧重复设 */
   let clickThroughOff = false;
 
@@ -90,8 +93,10 @@ export function startHitTesting(
       debugLog(win, lastInside, false, inside);
     }
 
-    if (inside === lastInside) return;
+    const epoch = getHitTestEpoch();
+    if (inside === lastInside && epoch === seenEpoch) return;
     lastInside = inside;
+    seenEpoch = epoch;
 
     win.setIgnoreMouseEvents(!inside, { forward: true });
     console.log(`[hit] cursor ${inside ? "on" : "off"} pet → ignore=${!inside}`);
