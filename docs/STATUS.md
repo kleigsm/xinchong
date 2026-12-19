@@ -1,6 +1,6 @@
 # 当前状态
 
-**最后更新：2026-12-18（发 v0.1.3：AI 雪碧图工作流 + 神经台词语音 + 控制中心重组）**
+**最后更新：2026-12-19（修复 BUG-034：托盘隐藏→显示后桌宠无法交互）**
 
 > 全项目唯一的进度快照。历史细节在 `docs/log/`，决策在 `docs/DECISIONS.md`。
 >
@@ -284,3 +284,11 @@
 - `main` 有分支保护，**必须走 PR**；直接推会被拒绝
 - 一个任务 = 一个分支 = 一个 PR；改代码的 PR 要同时更新本文件和一篇日志
 - 先读 [`AGENTS.md`](../AGENTS.md) → 本文件 → [`BACKLOG.md`](BACKLOG.md) → 最近日志 → [`DECISIONS.md`](DECISIONS.md)
+
+## 十一、2026-12-19 BUG-034 托盘隐藏→显示后输入失效
+
+| 事项 | 状态 |
+|---|---|
+| **问题** | 单击托盘图标隐藏，再次单击显示后，窗口可见但真实鼠标 `pointerdown`/`mousedown` 不送达；`pointerup`/`mouseup` 正常。命中检测 `ignore=false`、`WS_EX_TRANSPARENT=false`、`WindowFromPoint` 均正常 |
+| **修复** | `window.ts` 新增 `rearmInputAfterShow()`：show 后同步宽度 +1px 再还原原 bounds，触发原生 resize 重新激活输入；接到托盘显示/隐藏、把桌宠叫回屏幕（隐藏时）、隐藏时从托盘打开聊天输入三条路径；`window-geometry.ts` 抽出 `getInputRearmBounds()` 并加 2 条单测 |
+| **验证** | `pnpm typecheck` ✅；`pnpm test` **23 files / 216 passed**；`pnpm build` ✅；开发构建连续两轮、打包构建一轮 hide→show 后，真实系统鼠标点击恢复 `[state] idle → click`，拖拽恢复 `idle → drag → idle`；最终 bounds 不变、0 条尺寸异常告警。日志：[`log/2026-12-19-bug-034-tray-rearm.md`](log/2026-12-19-bug-034-tray-rearm.md) |

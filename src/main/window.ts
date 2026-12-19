@@ -5,6 +5,7 @@ import { isClickThroughEnabled, normalizeDisplayMode, shouldAlwaysOnTop } from "
 import { getSettings, updateSettings } from "./store";
 import {
   clampWindowToWorkArea,
+  getInputRearmBounds,
   isSizeDrifted,
   isWindowPositionUsable,
   type WindowSize,
@@ -138,6 +139,22 @@ export function applyDisplayMode(win: BrowserWindow): void {
   console.log(
     `[window] displayMode=${mode} onTop=${onTop} clickThrough=${isClickThroughEnabled(mode)}`,
   );
+}
+
+/**
+ * BUG-034 的实证修复：主窗口从托盘 hide() 后再次 show()，会进入
+ * 「看得见、pointermove/up 有，但 pointerdown/mousedown 不送达」的状态；
+ * hit-test 的 ignore=false、WS_EX_TRANSPARENT=false 与 WindowFromPoint 都正常。
+ * 在 show() 之后同步把宽度 +1 再恢复会触发一次原生 resize，重新激活输入。
+ * 两次 setBounds 在同一调用栈内完成，不改变最终位置/尺寸，也不进入尺寸守卫的周期采样。
+ */
+export function rearmInputAfterShow(win: BrowserWindow): void {
+  if (win.isDestroyed()) return;
+  const bounds = win.getBounds();
+  const { temporary, restored } = getInputRearmBounds(bounds);
+  win.setBounds(temporary);
+  win.setBounds(restored);
+  console.log(`[window] input rearmed after show ${restored.width}x${restored.height}`);
 }
 
 /** 首次出现：优先恢复上次拖到的位置；没有 / 已出屏则放在主屏右下角 */
