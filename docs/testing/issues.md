@@ -449,6 +449,22 @@
 - **状态**：✅ 已修（本地构建 + 用户真实鼠标复测；修复人：林予炫）
 - **备注**：与 BUG-034 同一类 Electron/Chromium 透明窗口输入路径丢失，但触发点是控制中心最小化 / applyDisplayMode 重新应用状态。**修复 1**：`window.ts` 的 `applyDisplayMode()` 在所有显示模式应用后（窗口可见时）统一调用 `rearmInputAfterShow(win)`（原生 1px bounds 抖动并还原），不再只在托盘 show 的几条路径调用。**修复 2**：新增 `hit-test-state.ts` 的 epoch；`applyDisplayMode()` 重写 `setIgnoreMouseEvents(true)` 后递增 epoch，`hit-test.ts` 在 inside 不变但 epoch 变化时也重新应用 `setIgnoreMouseEvents(!inside)`，清理“置顶 true 但 WS_EX_TRANSPARENT=true”的残留。`pnpm typecheck` ✅；`pnpm test` **25 files / 219 passed**（新增 `hit-test-state.test.ts`）；`pnpm build` 与打包 ✅；不挂调试器、真实鼠标复测：控制中心多次显示/最小化后点击、连点、摸头、拖拽都恢复，日志 125 条状态切换 / 75 次 drag end / 20 次 petpet start，`WindowFromPoint` 命中芯宠、命中时 `WS_EX_TRANSPARENT=false`，无尺寸异常告警。详见 `docs/log/2026-12-19-bug-036-pointerdown-after-window-state.md`。
 
+### BUG-037 快捷面板跟随桌宠拖动时越拖越大
+
+- **发现**：2026-12-19 / 用户实测（右键桌宠打开快捷面板后拖动，面板变大、位移错位）
+- **环境**：Windows 11 / 125% 缩放 / v0.1.3（`f319b06` 之后的本地构建）
+- **现象**：右键桌宠打开快捷面板后，按住桌宠拖动（面板按设计跟随），快捷面板窗口会越变越大：125% 缩放下从 400×527 物理像素涨到 432×558，再拖一次涨到 465×585；左上角位置仍按桌宠位移移动，但窗口尺寸不断增长，造成视觉上的“位移错位”。
+- **复现**：
+  1. 启动芯宠，右键桌宠 → 快捷面板出现（320×420 DIP）
+  2. 在面板保持打开时，左键拖动桌宠
+  3. 面板跟着移动，但用 Win32 `GetWindowRect` 观察：每拖动一次窗口宽高都会变大（每触发一次 `move` 事件约增长 1 DIP）
+- **期望**：面板只跟随位移，尺寸始终 320×420；重复打开、重复拖动后不变
+- **严重度**：P2（快捷面板的跟随体验明显异常，不影响主窗体交互）
+- **状态**：✅ 已修（2026-12-19；修复人：高晟铭）
+- **根因**：`src/main/quick-panel.ts` 在桌宠 `move` 事件的监听器里对面板调用 `panel.setPosition(nextX, nextY)`，`openQuickPanel()` 也用 `win.setPosition()` 定位；在本机 Electron 45 + Windows 11 125% 缩放下，对这个透明无边框、`resizable:false` 的窗口反复调用 `setPosition()` 会让实际宽高每次增加约 1 DIP。用 Win32 `SetWindowPos(..., SWP_NOSIZE)` 移动同一个窗口时尺寸不变，证明不是 Windows 普通移动的问题；面板边缘拖动也不会改尺寸。位置 delta 计算没错，增长的是窗口 bounds，所以 clamp 的 320×420 假设也与实际不符，表现为越拖越大且越来越“错位”。
+- **修复**：新增 `src/main/quick-panel-geometry.ts`：`quickPanelBoundsAt()` 与 `quickPanelBoundsFollowing()` 始终返回固定 320×420 的 bounds（位置跟随/夹取保留）；`quick-panel.ts` 改为打开和跟随时都用 `setBounds()` 并显式带固定宽高，移除两处 `setPosition()`。
+- **验证**：新增 `quick-panel-geometry.test.ts`（4 条：初始尺寸、跟随位移、200 次连续移动尺寸不增长、贴边夹取）；`pnpm typecheck` ✅；`pnpm test` **26 files / 223 passed**；`pnpm build` ✅。真实鼠标注入复测（Win32 `GetWindowRect`，125% 物理像素）：打开后（450,158,400×525），拖桌宠（760,93）→（660,23）后面板（350,88,400×525），位移与桌宠一致；再连续右键 5 次仍 400×525；第二、三次拖动仍 400×525；面板左上角相对桌宠窗口恒为 (−310,+65) ±1px。详见 `docs/log/2026-12-19-bug-037-quick-panel-grow.md`。
+
 ---
 
 # 已修（归档）
