@@ -292,3 +292,10 @@
 | **问题** | 单击托盘图标隐藏，再次单击显示后，窗口可见但真实鼠标 `pointerdown`/`mousedown` 不送达；`pointerup`/`mouseup` 正常。命中检测 `ignore=false`、`WS_EX_TRANSPARENT=false`、`WindowFromPoint` 均正常 |
 | **修复** | `window.ts` 新增 `rearmInputAfterShow()`：show 后同步宽度 +1px 再还原原 bounds，触发原生 resize 重新激活输入；接到托盘显示/隐藏、把桌宠叫回屏幕（隐藏时）、隐藏时从托盘打开聊天输入三条路径；`window-geometry.ts` 抽出 `getInputRearmBounds()` 并加 2 条单测 |
 | **验证** | `pnpm typecheck` ✅；`pnpm test` **23 files / 216 passed**；`pnpm build` ✅；开发构建连续两轮、打包构建一轮 hide→show 后，真实系统鼠标点击恢复 `[state] idle → click`，拖拽恢复 `idle → drag → idle`；最终 bounds 不变、0 条尺寸异常告警。日志：[`log/2026-12-19-bug-034-tray-rearm.md`](log/2026-12-19-bug-034-tray-rearm.md) |
+
+## 十二、2026-12-19 关于面板「角色美术」改为「项目人员」
+
+| 事项 | 状态 |
+|---|---|
+| **改动** | `src/renderer/settings/settings.ts` 的 `pageAbout()`：`角色美术 / 胡汇兴` → `项目人员 / 高晟铭、林予炫、胡汇兴、朱哲弘` |
+| **验证** | `pnpm typecheck` ✅；`pnpm test` **23 files / 216 passed**；`pnpm build` ✅；重新构建并同步本地 `E:\XinChongApp` 后打开「关于」页确认显示为项目人员四人 |
