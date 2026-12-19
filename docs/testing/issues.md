@@ -423,6 +423,32 @@
   - **2026-12-19 00:26 复现确认（v0.1.2 打包版）**：新启动时用系统级鼠标左键点击桌宠，日志正常出现 `[drag] start/end` 与 `[state] idle → click`；把光标移出后，经主进程 inspector 对已注册的 Tray click 监听器触发同一 click 事件（实际执行 `toggleWindow()` 的 `win.hide()` / `win.show()`），日志出现 `[tray] window hidden` → `[window] displayMode=floating ...` → `[tray] window shown`。再把光标移到桌宠上，日志出现 `[hit] cursor on pet → ignore=false`，Win32 `WindowFromPoint` 也命中芯宠窗口（`WS_EX_TRANSPARENT=false`）；随后发送系统鼠标左键，1.3 秒内没有 `[drag]` / `[state]` 事件。对照：同一次启动里，隐藏前同样的鼠标点击是正常的。当时根因仍未定位；后已定位并修复（见下）。说明：本轮隐藏/显示是用 inspector 触发托盘 click 监听器（不是用鼠标真点托盘图标），但走的是同一个 `toggleWindow()` 路径；用户此前 00:05、00:14 的真实点击日志也一致。
   - **2026-12-19 修复**：根因是 hide→show 后 Chromium 的窗口输入路径丢失 `pointerdown`/`mousedown`（`pointerup`/`mouseup` 仍到；hit-test `ignore=false`、`WS_EX_TRANSPARENT=false`、`WindowFromPoint` 均正常）。在 `window.ts` 新增 `rearmInputAfterShow()`：show 后同步把宽度 +1px 再还原，触发原生 resize 重新激活输入；覆盖托盘显示/隐藏、把桌宠叫回屏幕（隐藏时）、托盘「说句话…」打开聊天输入（隐藏时）三条重新显示路径。`pnpm typecheck` / `pnpm build` 通过；`pnpm test` **23 files / 216 passed**（新增 2 条 bounds 回归测试）。在开发构建与打包构建上，修复前可重复的失败路径现均为：show → `[window] input rearmed after show 322x343` → hit `ignore=false` → 真实 OS 点击 `[state] idle → click`、拖拽 `idle → drag → idle`；最终 bounds 不变、无尺寸异常告警。详见 `docs/log/2026-12-19-bug-034-tray-rearm.md`。
 
+### BUG-035 控制中心最小化后，桌宠失去置顶、看起来无法交互
+
+- **发现**：2026-12-19 / 林予炫（用户实际使用后报告，日志 + 窗口状态确认）
+- **环境**：Windows 11 / 芯宠 v0.1.3 修复构建 / 150% 缩放 / 全局悬浮且始终置顶开启
+- **现象**：打开控制中心再点标题栏最小化后，桌宠还看得见，但点击没有反应。设置里 `alwaysOnTop=true`，桌宠窗口却没有 `WS_EX_TOPMOST`；鼠标点的位置被另一个正常窗口盖住。日志有 `[hit] cursor on pet → ignore=false`，但没有 `[state] click/drag` 事件。
+- **复现**：
+  1. 启动芯宠，确认全局悬浮和始终置顶开启
+  2. 打开控制中心
+  3. 点控制中心的最小化按钮
+  4. 点击桌宠 → 无反应；恢复控制中心后关闭（hide）才恢复
+- **期望**：控制中心最小化后，桌宠不再被它挡住，恢复置顶，点击和拖拽继续可用
+- **严重度**：P1（核心互动看起来不可用；有恢复控制中心再关闭的绕路）
+- **状态**：✅ 已修（本地构建验证；修复人：林予炫）
+- **备注**：不是 BUG-034 复发：没有 `[tray] window hidden/shown` 或 `input rearmed after show`，且控制中心 `IsIconic=true`。根因是 BUG-030 的 `settingsCoversPet=true` 只在 `hide` 释放，而 Windows 最小化触发 `minimize`，不触发 `hide`，于是 `applyDisplayMode()` 一直强制 `onTop=false`。修复：新增 `src/main/settings-window-layer.ts`，把 `show/restore/minimize/hide` 统一映射到“桌宠是否应让出置顶”（最小化立即释放，恢复后重新让出，hide 保留 AI 任务清理）；`settings-window.ts` 接入。`pnpm typecheck` ✅；`pnpm test` **24 files / 218 passed**（新增 2 条回归测试）；`pnpm build` ✅；打包构建实测最小化后 `topmost=True`、恢复后 `topmost=False`、再次最小化后 `topmost=True`。用户随后实测确认置顶恢复；但**后续继续使用时又复测到“置顶正确、命中正确，却仍丢失 pointerdown/mousedown”**，属于另一层输入路径问题，见 BUG-036。详见 `docs/log/2026-12-19-bug-035-control-center-minimize-topmost.md`。
+
+### BUG-036 控制中心最小化/窗口状态切换后，pointerdown/mousedown 丢失
+
+- **发现**：2026-12-19 / 林予炫（用户复测；CDP 捕获 + 主日志）
+- **环境**：Windows 11 / 芯宠 v0.1.3 本地构建 / 150% 缩放 / floating + alwaysOnTop=true
+- **现象**：控制中心最小化后置顶已恢复（`topmost=true`），光标进入时命中检测也 `ignore=false`，`WindowFromPoint` 命中芯宠、`WS_EX_TRANSPARENT=false`；但真实点击、拖拽仍无 `[drag] start` / `[state] ... → click`。CDP 捕获用户真实操作：`pointermove/mousemove=426`、`pointerup/mouseup=5`、`pointerdown/mousedown=0`，即鼠标按下事件没有到达渲染层。另有竞态：`applyDisplayMode()` 重写 `setIgnoreMouseEvents(true)` 后，`hit-test.ts` 的 `lastInside` 仍为 true，下一轮 inside 没变就直接 return，窗口停在 `topmost=true` 但 `WS_EX_TRANSPARENT=true`。
+- **复现**：启动芯宠（全局悬浮、始终置顶）→ 打开控制中心 → 最小化 → 在置顶已恢复的桌宠上点击/拖拽；命中检测日志会 `ignore=false`，但无 `[drag] start` / `[state] click`。用 CDP 挂捕获监听可看到只有 pointerup/mouseup。
+- **期望**：最小化/显示模式切换后，桌宠立即恢复真实鼠标按下事件和拖拽交互
+- **严重度**：P1（核心互动不可用）
+- **状态**：✅ 已修（本地构建 + 用户真实鼠标复测；修复人：林予炫）
+- **备注**：与 BUG-034 同一类 Electron/Chromium 透明窗口输入路径丢失，但触发点是控制中心最小化 / applyDisplayMode 重新应用状态。**修复 1**：`window.ts` 的 `applyDisplayMode()` 在所有显示模式应用后（窗口可见时）统一调用 `rearmInputAfterShow(win)`（原生 1px bounds 抖动并还原），不再只在托盘 show 的几条路径调用。**修复 2**：新增 `hit-test-state.ts` 的 epoch；`applyDisplayMode()` 重写 `setIgnoreMouseEvents(true)` 后递增 epoch，`hit-test.ts` 在 inside 不变但 epoch 变化时也重新应用 `setIgnoreMouseEvents(!inside)`，清理“置顶 true 但 WS_EX_TRANSPARENT=true”的残留。`pnpm typecheck` ✅；`pnpm test` **25 files / 219 passed**（新增 `hit-test-state.test.ts`）；`pnpm build` 与打包 ✅；不挂调试器、真实鼠标复测：控制中心多次显示/最小化后点击、连点、摸头、拖拽都恢复，日志 125 条状态切换 / 75 次 drag end / 20 次 petpet start，`WindowFromPoint` 命中芯宠、命中时 `WS_EX_TRANSPARENT=false`，无尺寸异常告警。详见 `docs/log/2026-12-19-bug-036-pointerdown-after-window-state.md`。
+
 ---
 
 # 已修（归档）

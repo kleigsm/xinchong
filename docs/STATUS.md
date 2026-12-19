@@ -1,6 +1,6 @@
 # 当前状态
 
-**最后更新：2026-12-19（修复 BUG-034：托盘隐藏→显示后桌宠无法交互）**
+**最后更新：2026-12-19（修复 BUG-035/036：控制中心最小化后，置顶 + pointerdown 输入路径恢复）**
 
 > 全项目唯一的进度快照。历史细节在 `docs/log/`，决策在 `docs/DECISIONS.md`。
 >
@@ -299,3 +299,21 @@
 |---|---|
 | **改动** | `src/renderer/settings/settings.ts` 的 `pageAbout()`：`角色美术 / 胡汇兴` → `项目人员 / 高晟铭、林予炫、胡汇兴、朱哲弘` |
 | **验证** | `pnpm typecheck` ✅；`pnpm test` **23 files / 216 passed**；`pnpm build` ✅；重新构建并同步本地 `E:\XinChongApp` 后打开「关于」页确认显示为项目人员四人 |
+
+## 十三、2026-12-19 BUG-035 控制中心最小化后桌宠失去置顶
+
+| 事项 | 状态 |
+|---|---|
+| **问题** | 控制中心点最小化后，桌宠窗口仍有 `Visible=true`，但 `WS_EX_TOPMOST=false`；置顶设置仍是 true。它被其它正常窗口盖住，日志有 `[hit] cursor on pet → ignore=false` 却没有 `[state] click/drag` |
+| **根因** | BUG-030 的 `settingsCoversPet=true` 只在控制中心 `hide` 时释放；Windows 最小化触发 `minimize`，不触发 `hide`，于是 `applyDisplayMode()` 一直算 `onTop=false` |
+| **修复** | 新增 `src/main/settings-window-layer.ts`：`show`/`restore` 时仅当 `visible && !minimized` 才让出置顶，`minimize` 立即释放，`restore` 重新让出，`hide` 仍清理 AI 临时任务；`settings-window.ts` 统一接入。`settings-window-layer.test.ts` 2 条回归测试 |
+| **验证** | `pnpm typecheck` ✅；`pnpm test` **24 files / 218 passed**；`pnpm build` ✅；打包构建在 UIA 最小化后 `topmost=True`（日志 `displayMode=floating onTop=true clickThrough=true`），恢复后 `topmost=False`，再次最小化 `topmost=True`。用户实测确认置顶恢复；**但后续复测发现仅修复置顶不够，仍会丢失 pointerdown/mousedown，见 BUG-036**。日志：[`log/2026-12-19-bug-035-control-center-minimize-topmost.md`](log/2026-12-19-bug-035-control-center-minimize-topmost.md) |
+
+## 十四、2026-12-19 BUG-036 窗口状态切换后 pointerdown/mousedown 丢失
+
+| 事项 | 状态 |
+|---|---|
+| **问题** | 置顶恢复、`ignore=false`、`WindowFromPoint` 命中芯宠且 `WS_EX_TRANSPARENT=false`，但真实点击仍不产生 `[drag] start` / `[state] click`；CDP 捕获用户真实操作：`pointermove=426`、`pointerup=5`、`pointerdown=0` |
+| **根因** | Windows/Chromium 透明窗口在窗口状态变化后丢失按下事件路径（与 BUG-034 同一类）；同时 `applyDisplayMode()` 重写 `setIgnoreMouseEvents(true)` 后 `hit-test.ts` 的 `lastInside` 可能仍为 true，导致不再把 `ignore` 切回 false |
+| **修复** | `window.ts`：在 `applyDisplayMode()` 末尾（窗口可见时）统一 `rearmInputAfterShow(win)`，覆盖所有置顶/显示模式/控制中心可见性变化；新增 `hit-test-state.ts` 的 epoch，穿透被重写后强制下一 tick 重新应用 `inside`。新增 `hit-test-state.test.ts` |
+| **验证** | `pnpm typecheck` ✅；`pnpm test` **25 files / 219 passed**；`pnpm build` 与打包 ✅；不挂调试器的真实鼠标复测通过：最小化后 `displayMode onTop=true` + `input rearmed after show`，用户点击 / 连点 / 摸头 / 拖拽均恢复；14:20:56–14:28:43 UTC 日志 125 条状态切换、75 次 drag end、20 次 petpet start，多次显示/最小化后仍可用；命中时 `WindowFromPoint` 返回芯宠。日志：[`log/2026-12-19-bug-036-pointerdown-after-window-state.md`](log/2026-12-19-bug-036-pointerdown-after-window-state.md) |

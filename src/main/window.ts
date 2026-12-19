@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { WINDOW_HEIGHT, WINDOW_WIDTH } from "../shared/constants";
 import { isClickThroughEnabled, normalizeDisplayMode, shouldAlwaysOnTop } from "./display-mode";
 import { getSettings, updateSettings } from "./store";
+import { invalidateHitTestState } from "./hit-test-state";
 import {
   clampWindowToWorkArea,
   getInputRearmBounds,
@@ -131,6 +132,9 @@ export function applyDisplayMode(win: BrowserWindow): void {
   if (isClickThroughEnabled(mode)) {
     // 先整窗穿透，命中检测会在光标进入角色范围时临时关掉
     win.setIgnoreMouseEvents(true, { forward: true });
+    // BUG-036：上面这行无条件重写了穿透；若光标正落在桌宠上，hit-test 的
+    // lastInside 还是 true，不会再次关掉穿透。递增 epoch，强制下一 tick 重新应用。
+    invalidateHitTestState();
   } else {
     // 仅窗口内：整窗可点，透明区域也接收鼠标（按任务书「不穿透」）
     win.setIgnoreMouseEvents(false);
@@ -139,6 +143,12 @@ export function applyDisplayMode(win: BrowserWindow): void {
   console.log(
     `[window] displayMode=${mode} onTop=${onTop} clickThrough=${isClickThroughEnabled(mode)}`,
   );
+
+  // BUG-036：Windows 上透明窗在切换置顶 / 控制中心最小化等窗口状态变化后，
+  // 可能仍能收到 pointermove/pointerup，但不再派发 pointerdown/mousedown。
+  // BUG-034 的实测表明一次同步的原生 bounds 抖动可以重新激活输入路径。
+  // 把 rearm 放到所有显示模式切换的统一入口，避免每条路径各自遗漏。
+  if (win.isVisible()) rearmInputAfterShow(win);
 }
 
 /**
