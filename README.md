@@ -11,19 +11,19 @@
 
 ## 现在是什么状态
 
-**v0.1.3 已发布（2026-12-18）；综合实践报告、答辩 PPT 与 3 分钟演示视频已交付。**
+**v0.1.4 已发布（2026-12-20）；综合实践报告、答辩 PPT 与 3 分钟演示视频已交付。**
 
 | 项 | 值 |
 |---|---|
 | 下载 | [Releases](https://github.com/kleigsm/xinchong/releases/latest) · 官网 <https://xinchong-site.onrender.com>（下载按钮同步最新版） |
-| 最新版本 | **v0.1.3**（2026-12-18）· [更新日志](docs/releases/v0.1.3.md) |
-| 包体 | `xinchong-win-x64-0.1.3.zip` · **141.97 MB** · 解压即用；`XinChong-Setup-0.1.3.exe` · **114.38 MB**（NSIS） |
+| 最新版本 | **v0.1.4**（2026-12-20）· [更新日志](docs/releases/v0.1.4.md) |
+| 包体 | `xinchong-win-x64-0.1.4.zip` · **142.0 MB** · 解压即用；`XinChong-Setup-0.1.4.exe` · **114.44 MB**（NSIS）；已用自签名证书签名（非公开 CA） |
 | 启动 | 0.44 s（开发）/ 0.56 s（打包） |
 | 空闲 CPU | **2.71% / 3.23%** 单核（2026-12-14 复测，100% 缩放，桌宠常驻）；旧基线 5.89% |
 | 空闲内存 | **330–336 MB**（2026-12-14 复测，4 进程，仅桌宠常驻）；早期 442 MB |
 | 角色 · 台词 | 3 套 × 36 帧 = 108 帧 · 8 个动作 · 10 个场景 · 174 条台词 |
 | 语音 · 音效 | **519 条离线台词语音**（3 种神经音色）· 87 个音效文件 · 4 套音效主题 |
-| 质量 | **214 条单元测试**（23 个文件）通过；问题池 33 条，待修 0 条 |
+| 质量 | **228 条单元测试**（27 个文件）通过；问题池 39 条，待修 0 条 |
 | 官网 | 首页 + **形象广场**（浏览 / 下载 / 投稿 / 管理员审核）已上线 |
 
 > 解压到**短英文路径**（如 `E:\xinchong`）。中文路径会让 Electron 静默崩溃，见 [D-404](docs/DECISIONS.md)。
@@ -47,7 +47,7 @@
 | **想知道为什么这么定** | [`docs/DECISIONS.md`](docs/DECISIONS.md) |
 | **想看计划** | [`docs/ROADMAP.md`](docs/ROADMAP.md) |
 | **想下载使用** | [Releases](https://github.com/kleigsm/xinchong/releases/latest) · 官网 <https://xinchong-site.onrender.com> |
-| **最新版本改了什么** | [`docs/releases/v0.1.3.md`](docs/releases/v0.1.3.md) |
+| **最新版本改了什么** | [`docs/releases/v0.1.4.md`](docs/releases/v0.1.4.md) |
 | **课程交付物（仓库外）** | 综合实践报告、答辩 PPT、3 分钟演示视频 → 课程目录 `E:\学习\人机交互与设计心理学\` |
 
 ---
@@ -94,7 +94,7 @@
 
 ## 核心功能
 
-### 已实现（v0.1.3）
+### 已实现（v0.1.4）
 
 | 能力 | 说明 |
 |---|---|
@@ -258,7 +258,7 @@
 
 | 阶段 | 做什么 | 前置条件 |
 |---|---|---|
-| **Phase 1（已完成）** | 桌面端已交付 v0.1.3（F1–F4 + 后续个性化、聊天、声音、AI 雪碧图、官网） | 已完成；课程范围内**不开第二端** |
+| **Phase 1（已完成）** | 桌面端已交付 v0.1.4（F1–F4 + 后续个性化、聊天、声音、AI 雪碧图、官网） | 已完成；课程范围内**不开第二端** |
 | **Phase 2** | 小程序 A 类：形象生成 + 一键到桌面端 | 未启动；需桌面版留存数据与类目审核通过 |
 
 理由很直接：桌面端一行代码都还没有的时候就开第二战场，四个人最后两个都是半成品——这恰好违背报告里「严格控制 MVP 范围」的结论。
@@ -267,7 +267,7 @@
 
 | 仓库 | 角色 | 状态 |
 |---|---|---|
-| `xinchong` | 产品主体：桌面客户端 + 产品/研究文档 | 已发布 v0.1.3（2026-12-18） |
+| `xinchong` | 产品主体：桌面客户端 + 产品/研究文档 | 已发布 v0.1.4（2026-12-20） |
 | `xinchong-site` | 门户网站（首页 + 形象广场 + 投稿 / 审核） | 已上线 <https://xinchong-site.onrender.com> |
 | `xinchong-mp` | 微信小程序 | **暂不创建**，Phase 2 再建 |
 
@@ -283,14 +283,14 @@
 
 ## 客户端工程
 
-> **当前状态**：已完成并发布 v0.1.3。下面是实际采用的方案与踩过的坑。
+> **当前状态**：已完成并发布 v0.1.4。下面是实际采用的方案与踩过的坑。
 
 ### 技术选型（已定：Electron）
 
 两条硬约束决定了选型：**N2 低内存**（73.08% 用户因卡顿弃用）与 **F1 桌面悬浮**（透明置顶窗 + 点击穿透）。
 
 选 **Electron 45.2.1**：透明窗、点击穿透、置顶三项都成熟，动画性能可控。
-代价是体积（v0.1.3 zip 141.97 MB / Setup 114.38 MB）和内存（复测约 330–336 MB；早期 442 MB）——实测后接受：**稳定性优先级高于体积**。
+代价是体积（v0.1.4 zip 142.0 MB / Setup 114.44 MB）和内存（复测约 330–336 MB；早期 442 MB）——实测后接受：**稳定性优先级高于体积**。
 
 工具链：Electron 45.2.1 + electron-vite 6 + Vite 8 + TypeScript 7 + vitest 5 + pnpm 10；`dependencies` 为空（零运行时依赖）。
 
@@ -393,6 +393,7 @@ pnpm dev
 
 | 版本 | 日期 | 内容 |
 |---|---|---|
+| [v0.1.4](https://github.com/kleigsm/xinchong/releases/tag/v0.1.4) | 2026-12-20 | 交互/置顶稳定性修复（BUG-034–039）、自签名代码签名；zip 142.0 MB · Setup 114.44 MB · [说明](docs/releases/v0.1.4.md) |
 | [v0.1.3](https://github.com/kleigsm/xinchong/releases/tag/v0.1.3) | 2026-12-18 | AI 雪碧图工作流、519 条神经台词语音、沉浸式控制中心 + 8 分区、自定义声音包、问题池清零、图标更新；zip 141.97 MB · Setup 114.38 MB · [说明](docs/releases/v0.1.3.md) |
 | [v0.1.2](https://github.com/kleigsm/xinchong/releases/tag/v0.1.2) | 2026-12-14 | 快捷面板、隐私设置页、按形象隔离的对话记忆、自定义音效包、光晕与视觉升级、双通道、可访问性、可观测性、NSIS 安装包；zip 138.7 MB · Setup 111.1 MB · [说明](docs/releases/v0.1.2.md) |
 | [v0.1.1](https://github.com/kleigsm/xinchong/releases/tag/v0.1.1) | 2026-11-09 | 修复聊天输入、新增外观设置；zip 136.5 MB |
@@ -401,7 +402,7 @@ pnpm dev
 **发版流程**（详见 [packaging.md](docs/packaging.md)）：
 
 1. 改 `package.json` 版本号，写 `docs/releases/<tag>.md`（会直接作为 Release 正文）
-2. 提交并推送 tag：`git tag v0.1.3 && git push origin v0.1.3`
+2. 提交并推送 tag：`git tag v0.1.4 && git push origin v0.1.4`
 3. `.github/workflows/release.yml` 在 `windows-latest` 上 typecheck → test → build → 打包 zip + NSIS → `gh release create`
 4. 同步官网 `xinchong-site` 的 `lib/release.ts`（version / fileName / size / date / notes）
 
@@ -431,7 +432,7 @@ https://github.com/kleigsm/xinchong/releases/latest
 | P0 地基 | 定框架、开透明窗 | ✅ |
 | P1 MVP | F1–F4 可用 | ✅（含 P1-9 双通道） |
 | P2 差异化 | 素材导入、话术、聊天、声音、AI 雪碧图、官网 | ✅ 全部完成 |
-| P3 交付 | 打包、发布、测试、答辩材料 | ✅ v0.1.3 已发布；综合实践报告 / 答辩 PPT / 3 分钟演示视频已完成（仓库外）；任务板剩余跟踪项以 [BACKLOG](docs/BACKLOG.md) 为准 |
+| P3 交付 | 打包、发布、测试、答辩材料 | ✅ v0.1.4 已发布（自签名代码签名）；综合实践报告 / 答辩 PPT / 3 分钟演示视频已完成（仓库外）；任务板剩余跟踪项以 [BACKLOG](docs/BACKLOG.md) 为准 |
 
 ---
 

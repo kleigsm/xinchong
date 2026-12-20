@@ -209,6 +209,18 @@ pnpm build:nsis
 $env:CSC_IDENTITY_AUTO_DISCOVERY = "false"
 ```
 
+### 自签名代码签名（v0.1.4 起）
+
+`release.yml` 的打包步骤从 GitHub 仓库 secrets `CSC_LINK`（PFX 的 base64）和
+`CSC_KEY_PASSWORD` 读取自签名代码签名证书。v0.1.4 的 CI 日志确认依次签名了
+`dist\win-unpacked\XinChong.exe`、`elevate.exe`、NSIS 卸载器与
+`XinChong-Setup-0.1.4.exe`。本机 `Get-AuthenticodeSignature` 返回 `Valid`
+（签名者 CN=50BDFD77-8903-4850-9FFE-6E8522F64D5B，自签名根在本机受信任）。
+
+> 这是项目开发证书，**不是公开受信任 CA 签发的证书**。其他电脑仍可能提示
+> 「未知发布者 / SmartScreen」；要彻底消除提示需要购买/申请公开受信任的代码签名证书。
+> 未配置 CSC_LINK 的本地/PR 构建仍可设 `CSC_IDENTITY_AUTO_DISCOVERY=false` 跳过签名。
+
 ### 验收记录（2026-12-09，本机实测）
 
 | 检查项 | 结果 |
