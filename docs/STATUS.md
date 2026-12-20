@@ -1,6 +1,6 @@
 # 当前状态
 
-**最后更新：2026-12-20（修复 BUG-039：控制中心退到后台后桌宠不恢复置顶；焦点让位 + 实际置顶看门狗）**
+**最后更新：2026-12-20（发布 v0.1.4：BUG-034–039 稳定性修复；zip/Setup 自签名代码签名；官网同步 v0.1.4）**
 
 > 全项目唯一的进度快照。历史细节在 `docs/log/`，决策在 `docs/DECISIONS.md`。
 >
@@ -344,3 +344,13 @@
 | **根因** | BUG-030 的 `settings-window-layer` 用 `visible && !minimized` 判断让位：控制中心只要还开着（哪怕不在前台），桌宠就一直非置顶。另无校对实际置顶状态的看门狗，Windows 真把 `WS_EX_TOPMOST` 去掉时也不会恢复 |
 | **修复** | `settings-window-layer.ts` 加 `focus` / `blur` / `isFocused()`：只有 `visible && !minimized && isFocused` 才让位，`blur` 立即释放；`settingsCoversPet` 改名 `settingsInForeground`、`setSettingsWindowVisible` 改名 `setSettingsWindowForeground`。`window.ts` 新增 `startTopmostGuard(win)`：每秒用 `win.isAlwaysOnTop()` 对照同一套期望值，不一致才 reassert 并 log `topmost drift` |
 | **验证** | `pnpm typecheck` ✅；`pnpm test` **27 files / 228 passed**（新增 2 条 focus/blur 测试）；`pnpm build` 与打包 ✅；真机 Alt+Tab：控制中心前台 → 桌宠 `top=False`；离开到 DSH → 桌宠 `top=True`（控制中心仍在后台可见）；回来 → `top=False`。外部 `SetWindowPos(HWND_NOTOPMOST)` 清掉后 1.7 秒恢复 `top=True`，日志 `topmost drift: expected=true actual=false; reassert`；控制中心最小化/还原仍正常。日志：[`log/2026-12-20-bug-039-topmost-drops-when-settings-background.md`](log/2026-12-20-bug-039-topmost-drops-when-settings-background.md) |
+
+## 十八、2026-12-20 发布 v0.1.4（BUG-034–039 稳定性修复 + 自签名）
+
+| 事项 | 状态 |
+|---|---|
+| **发布** | GitHub Release [v0.1.4](https://github.com/kleigsm/xinchong/releases/tag/v0.1.4)（`3277c7a`）已发布；release workflow run 50582778243 成功。`xinchong-win-x64-0.1.4.zip`：142.0 MB / SHA256 `e6a057d3…`；`XinChong-Setup-0.1.4.exe`：114.44 MB / SHA256 `4ddc6308…` |
+| **内容** | 修复 BUG-034–039（托盘显示后输入、控制中心最小化/还原、快捷面板拖动越拖越大、运行中左键失灵、始终置顶）；控制中心品牌图标、关于页项目人员；`pnpm test` 27 files / 228 passed；问题池 39 / 待修 0 |
+| **签名** | 用自签名代码签名证书（CN=50BDFD77-8903-4850-9FFE-6E8522F64D5B，thumbprint EB0679A02B1468D9EC7D5F5902F286822C8298C9）；GitHub repo secrets `CSC_LINK` / `CSC_KEY_PASSWORD`，`release.yml` 打包步骤传入。CI 日志显示签名 XinChong.exe / elevate.exe / NSIS 卸载器 / Setup exe；下载的 Setup 的 PE security directory 含该 signer CN。本地同证书构建 `Get-AuthenticodeSignature` 为 Valid。**自签名非公开 CA，其他电脑仍可能提示未知发布者。** |
+| **官网** | `xinchong-site` commit `b90d20a` 已推送；Render 线上已显示 v0.1.4 / 2026-12-20 / 142.0 MB（轮询验证） |
+| **文档** | `docs/releases/v0.1.4.md`、README 最新版本/测试数/发布表、BACKLOG P3-9、`docs/packaging.md` 自签名说明已更新 |
