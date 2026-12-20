@@ -90,6 +90,7 @@
 | P3-6 | NSIS 安装包 | — | P3-5 | `electron-builder` 加 nsis target：产出 Setup exe；装完自动建桌面 + 开始菜单 + 卸载项；安装目录英文；体积记录进 docs/packaging.md | 0.5d | 代码 | 林予炫 | ✅ |
 | P3-7 | 发 v0.1.2 | — | P3-1 | ✅ 2026-12-14 已发布：GitHub Release v0.1.2 带 `xinchong-win-x64-0.1.2.zip`（138.7 MB）与 `XinChong-Setup-0.1.2.exe`（111.1 MB），更新日志 `docs/releases/v0.1.2.md`；官网同步版本号（`xinchong-site` PR） | 0.5h | 部署 | 高晟铭 | ✅ |
 | P3-8 | 发 v0.1.3 | — | P3-1 | ✅ 2026-12-18 已发布：GitHub Release v0.1.3（zip + Setup）。AI 雪碧图工作流（OpenAI 兼容 / 豆包 Seedream）、519 条神经台词语音、沉浸式控制中心 + 导航重组、自定义声音包、图标更新、问题池清零；更新日志 docs/releases/v0.1.3.md | 0.5h | 部署 | 高晟铭 | ✅ |
+| P3-9 | 发 v0.1.4 | — | P3-1 | ✅ 2026-12-20 已发布：GitHub Release v0.1.4（zip + Setup，含自签名代码签名）；修复 BUG-034–039（托盘/最小化后交互、快捷面板拖动、左键失灵、始终置顶）；更新日志 docs/releases/v0.1.4.md | 0.5h | 部署 | 高晟铭 | ✅ |
 
 ---
 
